@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Compass, Video, Menu, X, ShieldCheck } from "lucide-react";
+import { Compass, Video, Menu, X } from "lucide-react";
 
 const NAV_LINKS = [
   { href: "/showroom-virtual", label: "Showroom Virtual" },
@@ -67,13 +67,6 @@ export function Navbar() {
             <Compass className="w-4 h-4" />
             DLUXO Insight (Orçar Projeto)
           </Link>
-          <Link
-            href="/admin"
-            title="Painel Administrativo DLUXO"
-            className="p-2 rounded-lg border border-white/10 text-dluxo-stone hover:text-dluxo-bronze hover:border-dluxo-bronze/40 transition"
-          >
-            <ShieldCheck className="w-4 h-4" />
-          </Link>
         </div>
 
         <button
@@ -111,13 +104,6 @@ export function Navbar() {
               className="w-full text-center py-3 rounded-lg bg-dluxo-bronze text-dluxo-obsidian text-xs font-bold uppercase tracking-wider"
             >
               Analisar Meu Projeto — DLUXO Insight
-            </Link>
-            <Link
-              href="/admin"
-              onClick={() => setOpen(false)}
-              className="w-full text-center py-2 text-xs text-dluxo-stone hover:text-dluxo-bronze"
-            >
-              Acesso Administrativo (/admin)
             </Link>
           </div>
         </div>

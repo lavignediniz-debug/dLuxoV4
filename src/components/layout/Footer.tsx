@@ -82,11 +82,6 @@ export function Footer() {
                 Arquitetos Parceiros &amp; Fornecedores
               </Link>
             </li>
-            <li>
-              <Link href="/admin" className="text-dluxo-stone hover:text-dluxo-bronze">
-                Gestão Interna &amp; Agentes IA (/admin)
-              </Link>
-            </li>
           </ul>
         </div>
 
