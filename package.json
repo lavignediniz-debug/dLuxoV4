@@ -10,7 +10,7 @@
     "test": "vitest run",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
-    "build:preview": "prisma generate && prisma db push --skip-generate && tsx prisma/seed.ts && next build"
+    "build:preview": "prisma generate && prisma db push --skip-generate && tsx prisma/seed.ts && tsx prisma/sync-instagram.ts && next build"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
