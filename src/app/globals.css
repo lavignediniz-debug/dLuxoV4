@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-dluxo-obsidian text-dluxo-sand antialiased selection:bg-dluxo-bronze selection:text-dluxo-obsidian;
+  }
+}
+
+.glass-panel {
+  background: rgba(24, 26, 30, 0.82);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(184, 145, 88, 0.18);
+}
+
+.bronze-gradient-text {
+  background: linear-gradient(135deg, #f5f1ea 0%, #d4b27d 55%, #b89158 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}

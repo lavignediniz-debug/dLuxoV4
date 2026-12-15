@@ -1,0 +1,185 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id               String              @id @default(cuid())
+  googleId         String?             @unique
+  name             String
+  email            String              @unique
+  whatsappPhone    String              @unique
+  whatsappVerified Boolean             @default(false)
+  role             String              @default("CLIENT")
+  lastQuotaUsedAt  DateTime?
+  quotaOverride    Boolean             @default(false)
+  sessions         DiagnosticSession[]
+  meetings         MeetingBooking[]
+  createdAt        DateTime            @default(now())
+}
+
+model AllowedRegion {
+  id                 String  @id @default(cuid())
+  label              String
+  city               String
+  uf                 String  @default("BA")
+  cepStart           String
+  cepEnd             String
+  regionalMultiplier Float   @default(1.0)
+  isActive           Boolean @default(true)
+}
+
+model PricingConfig {
+  id                       String   @id @default(cuid())
+  label                    String
+  m2MarcenariaSimples      Float
+  m2MarcenariaMedia        Float
+  m2DluxoAltoPadrao        Float
+  m2LojaModuladoPadrao     Float
+  m2LojaModuladoAltoPadrao Float
+  bandSpreadPct            Float    @default(0.12)
+  usefulSheetAreaM2        Float    @default(4.90)
+  maxFileSizeMb            Int      @default(10)
+  maxPdfPagesPerRoom       Int      @default(5)
+  maxTotalPdfPages         Int      @default(12)
+  googleMeetBookingUrl     String?
+  whatsappOfficialNumber   String
+  instagramHandle          String   @default("@dluxomoveisplanejados")
+  isActive                 Boolean  @default(true)
+  updatedAt                DateTime @updatedAt
+}
+
+model SupplierCatalogItem {
+  id                 String  @id @default(cuid())
+  category           String
+  brand              String
+  modelName          String
+  tier               String
+  technicalSummary   String
+  applicationHint    String
+  calcmeMaterialName String?
+  calcmeUnit         String?
+  isActive           Boolean @default(true)
+}
+
+model CompetitorProfile {
+  id                   String  @id @default(cuid())
+  name                 String
+  marketCategory       String
+  neighborhood         String?
+  strengths            String
+  limitationsVsDluxo   String
+  typicalPriceDeltaPct Float
+  isActive             Boolean @default(true)
+}
+
+model DiagnosticSession {
+  id                     String         @id @default(cuid())
+  userId                 String
+  user                   User           @relation(fields: [userId], references: [id])
+  obraCep                String
+  obraCity               String
+  obraNeighborhood       String?
+  constructionStage      String
+  architectName          String?
+  clientNotes            String?
+  leadSourceChannel      String         @default("DIRETO_SITE")
+  referringArchitect     String?
+  whatsappHumanEvalOptIn Boolean        @default(false)
+  status                 String         @default("COMPLETED")
+  rooms                  RoomAnalysis[]
+  createdAt              DateTime       @default(now())
+}
+
+model RoomAnalysis {
+  id                       String            @id @default(cuid())
+  sessionId                String
+  session                  DiagnosticSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  roomOrder                Int
+  roomType                 String
+  roomName                 String
+  uploadedFilesJson        String
+  userAnchorMeters         Float?
+  scaleConfidence          Float             @default(0.92)
+  equivalentAreaM2         Float             @default(0)
+  complexityFactor         Float             @default(1.0)
+  interactiveReportJson    String
+  backstageCalcmeItemsJson String
+  createdAt                DateTime          @default(now())
+}
+
+model SiteContentItem {
+  id          String   @id @default(cuid())
+  section     String
+  title       String
+  slug        String   @unique
+  subtitle    String?
+  category    String?
+  bodyJson    String
+  coverImage  String?
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model InstagramPostPlan {
+  id                   String    @id @default(cuid())
+  daySlot              String    @default("SEGUNDA_REEL_COLLAB") // SEGUNDA_REEL_COLLAB | QUARTA_CARROSSEL_TECNICO | SEXTA_REEL_BASTIDOR
+  pillar               String
+  format               String
+  title                String
+  hook                 String
+  caption              String
+  visualBriefing       String
+  ctaTarget            String
+  isThirdPartyTagged   Boolean   @default(false)
+  collabArchitect      String?
+  architectApproved    Boolean   @default(false)
+  approvedByLeo        Boolean   @default(false)
+  leoFeedbackNotes     String?
+  status               String    @default("DRAFT") // DRAFT | AWAITING_ARCHITECT | AWAITING_LEO_WHATSAPP | APPROVED_BY_LEO | SCHEDULED
+  scheduledFor         DateTime?
+  createdAt            DateTime  @default(now())
+}
+
+model LeadAttributionEvent {
+  id                 String   @id @default(cuid())
+  channel            String   // INSTAGRAM_FEED | INSTAGRAM_BIO | INSTAGRAM_DESTAQUE | ARQUITETO_PARCEIRO | GOOGLE | INDICACAO
+  campaignOrPost     String?
+  referringArchitect String?
+  destination        String   // INSIGHT | WHATSAPP | GOOGLE_MEET | PORTFOLIO
+  sessionId          String?
+  meetingId          String?
+  createdAt          DateTime @default(now())
+}
+
+model DirectConversationGuard {
+  id                 String   @id @default(cuid())
+  senderHandle       String   @unique
+  audienceProfile    String   @default("CLIENTE_FINAL")
+  humanTakeover      Boolean  @default(false)
+  handoffReason      String?
+  lastMessagePreview String?
+  updatedAt          DateTime @updatedAt
+}
+
+model MeetingBooking {
+  id                String   @id @default(cuid())
+  userId            String?
+  user              User?    @relation(fields: [userId], references: [id])
+  clientName        String
+  clientWhatsapp    String
+  clientEmail       String
+  obraNeighborhood  String?
+  constructionStage String
+  preferredDate     String
+  preferredSlot     String
+  topic             String
+  leadSourceChannel String   @default("DIRETO_SITE")
+  meetRoomUrl       String
+  status            String   @default("CONFIRMED")
+  createdAt         DateTime @default(now())
+}
