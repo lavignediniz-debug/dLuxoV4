@@ -1,25 +1,36 @@
+// Banco: Supabase central da dLuxo (projeto BotsFamiliaDiniz), schemas "marketing" e "comercial".
+// As tabelas já existem lá (ver supabase/schema-central.sql). NÃO rode `prisma db push`
+// nem `prisma migrate` contra o Supabase: mudanças de tabela são feitas por migration no Supabase.
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // pooler do Supabase (porta 6543, ?pgbouncer=true)
+  directUrl = env("DIRECT_URL") // conexão direta/sessão (porta 5432)
+  schemas   = ["marketing", "comercial"]
 }
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
 }
+
+// ===================== comercial =====================
 
 model User {
   id               String              @id @default(cuid())
-  googleId         String?             @unique
+  googleId         String?             @unique @map("google_id")
   name             String
   email            String              @unique
-  whatsappPhone    String              @unique
-  whatsappVerified Boolean             @default(false)
+  whatsappPhone    String              @unique @map("whatsapp_phone")
+  whatsappVerified Boolean             @default(false) @map("whatsapp_verified")
   role             String              @default("CLIENT")
-  lastQuotaUsedAt  DateTime?
-  quotaOverride    Boolean             @default(false)
+  lastQuotaUsedAt  DateTime?           @map("last_quota_used_at") @db.Timestamptz
+  quotaOverride    Boolean             @default(false) @map("quota_override")
   sessions         DiagnosticSession[]
   meetings         MeetingBooking[]
-  createdAt        DateTime            @default(now())
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("clientes")
+  @@schema("comercial")
 }
 
 model AllowedRegion {
@@ -27,89 +38,134 @@ model AllowedRegion {
   label              String
   city               String
   uf                 String  @default("BA")
-  cepStart           String
-  cepEnd             String
-  regionalMultiplier Float   @default(1.0)
-  isActive           Boolean @default(true)
+  cepStart           String  @map("cep_start")
+  cepEnd             String  @map("cep_end")
+  regionalMultiplier Float   @default(1.0) @map("regional_multiplier")
+  isActive           Boolean @default(true) @map("is_active")
+
+  @@map("regioes_atendidas")
+  @@schema("comercial")
 }
 
 model PricingConfig {
   id                       String   @id @default(cuid())
   label                    String
-  m2MarcenariaSimples      Float
-  m2MarcenariaMedia        Float
-  m2DluxoAltoPadrao        Float
-  m2LojaModuladoPadrao     Float
-  m2LojaModuladoAltoPadrao Float
-  bandSpreadPct            Float    @default(0.12)
-  usefulSheetAreaM2        Float    @default(4.90)
-  maxFileSizeMb            Int      @default(10)
-  maxPdfPagesPerRoom       Int      @default(5)
-  maxTotalPdfPages         Int      @default(12)
-  googleMeetBookingUrl     String?
-  whatsappOfficialNumber   String
-  instagramHandle          String   @default("@dluxomoveisplanejados")
-  isActive                 Boolean  @default(true)
-  updatedAt                DateTime @updatedAt
+  m2MarcenariaSimples      Float    @map("m2_marcenaria_simples")
+  m2MarcenariaMedia        Float    @map("m2_marcenaria_media")
+  m2DluxoAltoPadrao        Float    @map("m2_dluxo_alto_padrao")
+  m2LojaModuladoPadrao     Float    @map("m2_loja_modulado_padrao")
+  m2LojaModuladoAltoPadrao Float    @map("m2_loja_modulado_alto_padrao")
+  bandSpreadPct            Float    @default(0.12) @map("band_spread_pct")
+  usefulSheetAreaM2        Float    @default(4.90) @map("useful_sheet_area_m2")
+  maxFileSizeMb            Int      @default(10) @map("max_file_size_mb")
+  maxPdfPagesPerRoom       Int      @default(5) @map("max_pdf_pages_per_room")
+  maxTotalPdfPages         Int      @default(12) @map("max_total_pdf_pages")
+  googleMeetBookingUrl     String?  @map("google_meet_booking_url")
+  whatsappOfficialNumber   String   @map("whatsapp_official_number")
+  instagramHandle          String   @default("@dluxomoveisplanejados") @map("instagram_handle")
+  isActive                 Boolean  @default(true) @map("is_active")
+  updatedAt                DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("config_precos")
+  @@schema("comercial")
 }
 
 model SupplierCatalogItem {
   id                 String  @id @default(cuid())
   category           String
   brand              String
-  modelName          String
+  modelName          String  @map("model_name")
   tier               String
-  technicalSummary   String
-  applicationHint    String
-  calcmeMaterialName String?
-  calcmeUnit         String?
-  isActive           Boolean @default(true)
-}
+  technicalSummary   String  @map("technical_summary")
+  applicationHint    String  @map("application_hint")
+  calcmeMaterialName String? @map("calcme_material_name")
+  calcmeUnit         String? @map("calcme_unit")
+  isActive           Boolean @default(true) @map("is_active")
 
-model CompetitorProfile {
-  id                   String  @id @default(cuid())
-  name                 String
-  marketCategory       String
-  neighborhood         String?
-  strengths            String
-  limitationsVsDluxo   String
-  typicalPriceDeltaPct Float
-  isActive             Boolean @default(true)
+  @@map("catalogo_fornecedores")
+  @@schema("comercial")
 }
 
 model DiagnosticSession {
   id                     String         @id @default(cuid())
-  userId                 String
+  userId                 String         @map("user_id")
   user                   User           @relation(fields: [userId], references: [id])
-  obraCep                String
-  obraCity               String
-  obraNeighborhood       String?
-  constructionStage      String
-  architectName          String?
-  clientNotes            String?
-  leadSourceChannel      String         @default("DIRETO_SITE")
-  referringArchitect     String?
-  whatsappHumanEvalOptIn Boolean        @default(false)
+  obraCep                String         @map("obra_cep")
+  obraCity               String         @map("obra_city")
+  obraNeighborhood       String?        @map("obra_neighborhood")
+  constructionStage      String         @map("construction_stage")
+  architectName          String?        @map("architect_name")
+  clientNotes            String?        @map("client_notes")
+  leadSourceChannel      String         @default("DIRETO_SITE") @map("lead_source_channel")
+  referringArchitect     String?        @map("referring_architect")
+  whatsappHumanEvalOptIn Boolean        @default(false) @map("whatsapp_human_eval_opt_in")
   status                 String         @default("COMPLETED")
   rooms                  RoomAnalysis[]
-  createdAt              DateTime       @default(now())
+  createdAt              DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId])
+  @@map("diagnosticos")
+  @@schema("comercial")
 }
 
 model RoomAnalysis {
   id                       String            @id @default(cuid())
-  sessionId                String
+  sessionId                String            @map("session_id")
   session                  DiagnosticSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  roomOrder                Int
-  roomType                 String
-  roomName                 String
-  uploadedFilesJson        String
-  userAnchorMeters         Float?
-  scaleConfidence          Float             @default(0.92)
-  equivalentAreaM2         Float             @default(0)
-  complexityFactor         Float             @default(1.0)
-  interactiveReportJson    String
-  backstageCalcmeItemsJson String
-  createdAt                DateTime          @default(now())
+  roomOrder                Int               @map("room_order")
+  roomType                 String            @map("room_type")
+  roomName                 String            @map("room_name")
+  uploadedFilesJson        Json              @default("[]") @map("uploaded_files_json")
+  userAnchorMeters         Float?            @map("user_anchor_meters")
+  scaleConfidence          Float             @default(0.92) @map("scale_confidence")
+  equivalentAreaM2         Float             @default(0) @map("equivalent_area_m2")
+  complexityFactor         Float             @default(1.0) @map("complexity_factor")
+  interactiveReportJson    Json              @default("{}") @map("interactive_report_json")
+  backstageCalcmeItemsJson Json              @default("[]") @map("backstage_calcme_items_json")
+  createdAt                DateTime          @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([sessionId])
+  @@map("ambientes_analisados")
+  @@schema("comercial")
+}
+
+model MeetingBooking {
+  id                String   @id @default(cuid())
+  userId            String?  @map("user_id")
+  user              User?    @relation(fields: [userId], references: [id])
+  clientName        String   @map("client_name")
+  clientWhatsapp    String   @map("client_whatsapp")
+  clientEmail       String   @map("client_email")
+  obraNeighborhood  String?  @map("obra_neighborhood")
+  constructionStage String   @map("construction_stage")
+  preferredDate     String   @map("preferred_date")
+  preferredSlot     String   @map("preferred_slot")
+  topic             String
+  leadSourceChannel String   @default("DIRETO_SITE") @map("lead_source_channel")
+  meetRoomUrl       String?  @map("meet_room_url")
+  status            String   @default("CONFIRMED")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId])
+  @@map("reunioes")
+  @@schema("comercial")
+}
+
+// ===================== marketing =====================
+
+model CompetitorProfile {
+  id                   String   @id @default(cuid())
+  name                 String
+  marketCategory       String   @map("market_category")
+  neighborhood         String?
+  strengths            String
+  limitationsVsDluxo   String   @map("limitations_vs_dluxo")
+  typicalPriceDeltaPct Float    @default(0) @map("typical_price_delta_pct")
+  isActive             Boolean  @default(true) @map("is_active")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("concorrentes")
+  @@schema("marketing")
 }
 
 model SiteContentItem {
@@ -119,67 +175,68 @@ model SiteContentItem {
   slug        String   @unique
   subtitle    String?
   category    String?
-  bodyJson    String
-  coverImage  String?
-  isPublished Boolean  @default(true)
-  createdAt   DateTime @default(now())
+  bodyJson    Json     @default("{}") @map("body_json")
+  coverImage  String?  @map("cover_image")
+  isPublished Boolean  @default(true) @map("is_published")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([section, isPublished])
+  @@map("conteudo_site")
+  @@schema("marketing")
 }
 
 model InstagramPostPlan {
-  id                   String    @id @default(cuid())
-  daySlot              String    @default("SEGUNDA_REEL_COLLAB") // SEGUNDA_REEL_COLLAB | QUARTA_CARROSSEL_TECNICO | SEXTA_REEL_BASTIDOR
-  pillar               String
-  format               String
-  title                String
-  hook                 String
-  caption              String
-  visualBriefing       String
-  ctaTarget            String
-  isThirdPartyTagged   Boolean   @default(false)
-  collabArchitect      String?
-  architectApproved    Boolean   @default(false)
-  approvedByLeo        Boolean   @default(false)
-  leoFeedbackNotes     String?
-  status               String    @default("DRAFT") // DRAFT | AWAITING_ARCHITECT | AWAITING_LEO_WHATSAPP | APPROVED_BY_LEO | SCHEDULED
-  scheduledFor         DateTime?
-  createdAt            DateTime  @default(now())
+  id                 String    @id @default(cuid())
+  daySlot            String    @default("SEGUNDA_REEL_COLLAB") @map("day_slot") // SEGUNDA_REEL_COLLAB | QUARTA_CARROSSEL_TECNICO | SEXTA_REEL_BASTIDOR
+  pillar             String
+  format             String
+  title              String
+  hook               String
+  caption            String
+  visualBriefing     String    @map("visual_briefing")
+  ctaTarget          String    @map("cta_target")
+  isThirdPartyTagged Boolean   @default(false) @map("is_third_party_tagged")
+  collabArchitect    String?   @map("collab_architect")
+  architectApproved  Boolean   @default(false) @map("architect_approved")
+  approvedByLeo      Boolean   @default(false) @map("approved_by_leo")
+  leoFeedbackNotes   String?   @map("leo_feedback_notes")
+  status             String    @default("DRAFT") // DRAFT | AWAITING_ARCHITECT | AWAITING_LEO_WHATSAPP | APPROVED_BY_LEO | SCHEDULED | PUBLISHED
+  scheduledFor       DateTime? @map("scheduled_for") @db.Timestamptz
+  publishedAt        DateTime? @map("published_at") @db.Timestamptz
+  metaMediaId        String?   @map("meta_media_id")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status, scheduledFor])
+  @@map("posts_instagram")
+  @@schema("marketing")
 }
 
 model LeadAttributionEvent {
   id                 String   @id @default(cuid())
-  channel            String   // INSTAGRAM_FEED | INSTAGRAM_BIO | INSTAGRAM_DESTAQUE | ARQUITETO_PARCEIRO | GOOGLE | INDICACAO
-  campaignOrPost     String?
-  referringArchitect String?
-  destination        String   // INSIGHT | WHATSAPP | GOOGLE_MEET | PORTFOLIO
-  sessionId          String?
-  meetingId          String?
-  createdAt          DateTime @default(now())
+  channel            String // INSTAGRAM_FEED | INSTAGRAM_BIO | INSTAGRAM_DESTAQUE | FACEBOOK | ARQUITETO_PARCEIRO | GOOGLE | INDICACAO | DIRETO_SITE
+  campaignOrPost     String?  @map("campaign_or_post")
+  referringArchitect String?  @map("referring_architect")
+  destination        String // INSIGHT | WHATSAPP | GOOGLE_MEET | PORTFOLIO
+  sessionId          String?  @map("session_id")
+  meetingId          String?  @map("meeting_id")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([channel, createdAt])
+  @@map("eventos_lead")
+  @@schema("marketing")
 }
 
 model DirectConversationGuard {
   id                 String   @id @default(cuid())
-  senderHandle       String   @unique
-  audienceProfile    String   @default("CLIENTE_FINAL")
-  humanTakeover      Boolean  @default(false)
-  handoffReason      String?
-  lastMessagePreview String?
-  updatedAt          DateTime @updatedAt
-}
+  senderHandle       String   @unique @map("sender_handle")
+  audienceProfile    String   @default("CLIENTE_FINAL") @map("audience_profile")
+  humanTakeover      Boolean  @default(false) @map("human_takeover")
+  handoffReason      String?  @map("handoff_reason")
+  lastMessagePreview String?  @map("last_message_preview")
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-model MeetingBooking {
-  id                String   @id @default(cuid())
-  userId            String?
-  user              User?    @relation(fields: [userId], references: [id])
-  clientName        String
-  clientWhatsapp    String
-  clientEmail       String
-  obraNeighborhood  String?
-  constructionStage String
-  preferredDate     String
-  preferredSlot     String
-  topic             String
-  leadSourceChannel String   @default("DIRETO_SITE")
-  meetRoomUrl       String
-  status            String   @default("CONFIRMED")
-  createdAt         DateTime @default(now())
+  @@map("conversas_dm")
+  @@schema("marketing")
 }

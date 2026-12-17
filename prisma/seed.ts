@@ -1,4 +1,7 @@
 import { PrismaClient } from "@prisma/client";
+import { assertSeedAllowed } from "./guard";
+
+assertSeedAllowed("seed");
 
 const prisma = new PrismaClient();
 
@@ -301,7 +304,7 @@ async function main() {
         slug: "hall-social-corredor-da-vitoria",
         subtitle: "Forro estruturado em Nogueira 25mm, rasgo luminoso linear, meias-esquadrias 45° e portais curvos CNC R=15cm.",
         category: "Corporativo & Halls de Luxo",
-        bodyJson: JSON.stringify({
+        bodyJson: {
           area: "25,6 m²",
           location: "Corredor da Vitória — Salvador/BA",
           highlights: [
@@ -309,7 +312,7 @@ async function main() {
             "Laterais curvas verticais conformadas em CNC com raio exato de 15 cm",
             "Forro suspenso estruturado com tirantes metálicos e barroteamento técnico",
           ],
-        }),
+        },
       },
       {
         section: "PORTFOLIO",
@@ -317,7 +320,7 @@ async function main() {
         slug: "suite-master-closet-integrado",
         subtitle: "MDF Areia 18mm integral, portas altas de 2,47m com desempenadores ocultos, penteadeira com vidro temperado e passagem suspensa amortecida.",
         category: "Suítes & Closets",
-        bodyJson: JSON.stringify({
+        bodyJson: {
           area: "22,0 m²",
           location: "Horto Florestal — Salvador/BA",
           highlights: [
@@ -325,7 +328,7 @@ async function main() {
             "Corrediças invisíveis de extração total e divisórias aveludadas para joias",
             "Divisória arquitetônica com engradamento traseiro anti-umidade (+30%)",
           ],
-        }),
+        },
       },
       {
         section: "PORTFOLIO",
@@ -333,7 +336,7 @@ async function main() {
         slug: "living-gourmet-portas-mimetizadas",
         subtitle: "Painel frisado de 5,67m de altura, cristaleira iluminada em alumínio e vidro e 3 portas de passagem mimetizadas em 36mm.",
         category: "Cozinhas, Gourmet & Living",
-        bodyJson: JSON.stringify({
+        bodyJson: {
           area: "38,4 m²",
           location: "Alphaville — Salvador/BA",
           highlights: [
@@ -341,7 +344,7 @@ async function main() {
             "Portas mimetizadas de 36mm com dobradiças ocultas reguláveis em 3 eixos",
             "Prateleiras flutuantes engrossadas com suportes estruturais invisíveis",
           ],
-        }),
+        },
       },
       {
         section: "BLOG_POST",
@@ -349,14 +352,14 @@ async function main() {
         slug: "estagio-ideal-obra-pre-pintura",
         subtitle: "Entenda por que atropelar a medição com a obra bruta em andamento é o erro nº 1 em reformas de alto padrão.",
         category: "Guia de Obra",
-        bodyJson: JSON.stringify({
+        bodyJson: {
           readTime: "4 min",
           takeaways: [
             "Com contrapiso, reboco, marmoraria e forro de gesso já prontos, as medidas reais não sofrem desvios de centímetros.",
             "Medir e fabricar na fase de pré-pintura evita que o pó abrasivo de gesso e cimento contamine amortecedores hidráulicos.",
             "Deixar apenas a última demão fina de tinta para após a montagem garante arremate impecável entre móvel e parede.",
           ],
-        }),
+        },
       },
       {
         section: "BLOG_POST",
@@ -364,14 +367,14 @@ async function main() {
         slug: "maresia-umidade-salvador-wfp-naval",
         subtitle: "Comparativo técnico honesto dos 3 substratos que protegem cozinhas, banheiros e imóveis de praia na Bahia.",
         category: "Materiais & Engenharia",
-        bodyJson: JSON.stringify({
+        bodyJson: {
           readTime: "5 min",
           takeaways: [
             "MDF Hidrófugo resiste ao vapor e umidade do ar, mas ainda contém fibras de madeira.",
             "Compensado Naval Resinado entrega resistência estrutural pesada com cola fenólica naval.",
             "Placa WFP é 100% polimérica e impermeável (<0,2% inchamento), antichamas e imune a cupins e mofo.",
           ],
-        }),
+        },
       },
       {
         section: "BLOG_POST",
@@ -379,14 +382,14 @@ async function main() {
         slug: "segredo-4-topos-fitados-abs-1mm",
         subtitle: "Como o MDF cru escondido atrás do armário absorve umidade da parede e estufa seu móvel de dentro para fora.",
         category: "Marcenaria Clara",
-        bodyJson: JSON.stringify({
+        bodyJson: {
           readTime: "3 min",
           takeaways: [
             "Fita ABS de 1mm nas portas e tamponamentos externos protege contra impactos diários.",
             "Selar todos os 4 topos (inclusive os ocultos contra parede e piso) bloqueia a entrada de vapor e fungos.",
             "Sempre exija essa especificação por escrito no memorial descritivo antes de comparar orçamentos.",
           ],
-        }),
+        },
       },
     ],
   });
@@ -405,7 +408,7 @@ async function main() {
         visualBriefing:
           "Cena 1 (0–3s): Close em amostra de chapa WFP mergulhada em recipiente de vidro com água cristalina vs. topo de MDF comum inchado. Cena 2 (4–12s): Corte mostrando leveza e acabamento melamínico impecável com fita ABS 1mm. Cena 3 (13–20s): Tela do DLUXO Insight no celular mostrando o alerta hídrico automático.",
         ctaTarget: "DLUXO_INSIGHT",
-        status: "APPROVED",
+        status: "APPROVED_BY_LEO",
       },
       {
         pillar: "DICA_OBRA_SALVADOR",

@@ -1,0 +1,40 @@
+# Firebase App Hosting (Google Cloud Run por baixo).
+# Os valores secretos ficam no Secret Manager do Google, nunca neste arquivo.
+# Cada "secret:" abaixo precisa existir no projeto antes do primeiro deploy.
+
+runConfig:
+  minInstances: 0 # desliga quando ninguém acessa (custo zero parado)
+  maxInstances: 2 # teto de segurança para o custo
+  concurrency: 80
+  memoryMiB: 512
+
+env:
+  # Banco: Supabase central (BotsFamiliaDiniz)
+  - variable: DATABASE_URL
+    secret: dluxo-database-url
+  - variable: DIRECT_URL
+    secret: dluxo-direct-url
+
+  # Painel /admin e webhook de aprovação
+  - variable: ADMIN_PASSCODE
+    secret: dluxo-admin-passcode
+    availability:
+      - RUNTIME
+  - variable: ADMIN_SESSION_SECRET
+    secret: dluxo-admin-session-secret
+    availability:
+      - RUNTIME
+  - variable: WHATSAPP_WEBHOOK_SECRET
+    secret: dluxo-whatsapp-webhook-secret
+    availability:
+      - RUNTIME
+
+  # IA (rascunhos de legenda e diagnóstico)
+  - variable: GEMINI_API_KEY
+    secret: dluxo-gemini-api-key
+    availability:
+      - RUNTIME
+
+  # Publicação real na Meta continua desligada até a Fase 2
+  - variable: ENABLE_META_LIVE_API
+    value: "false"

@@ -4,6 +4,7 @@ import {
   generateCalcmeXlsxBuffer,
   CalcmeRowInput,
 } from "@/lib/calcme-exporter";
+import { readJson } from "@/lib/json-field";
 
 export async function GET(
   _req: Request,
@@ -29,7 +30,7 @@ export async function GET(
     const consolidated = new Map<string, { quantidade: number; unidade: string }>();
 
     for (const room of session.rooms) {
-      const items = JSON.parse(room.backstageCalcmeItemsJson || "[]") as CalcmeRowInput[];
+      const items = readJson<CalcmeRowInput[]>(room.backstageCalcmeItemsJson, []);
       for (const it of items) {
         const key = `${it.material}|||${it.unidade}`;
         const prev = consolidated.get(key);

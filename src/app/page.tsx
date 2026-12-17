@@ -12,6 +12,7 @@ import {
   Ruler,
   Award,
 } from "lucide-react";
+import { readJson } from "@/lib/json-field";
 
 export const dynamic = "force-dynamic";
 
@@ -194,7 +195,7 @@ export default async function HomePage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {portfolio.map((item) => {
-            const parsed = JSON.parse(item.bodyJson || "{}");
+            const parsed = readJson<Record<string, any>>(item.bodyJson, {});
             return (
               <div
                 key={item.id}

@@ -20,7 +20,7 @@ export async function POST(req: Request) {
         slug,
         subtitle: String(body.subtitle || ""),
         category: String(body.category || "Geral"),
-        bodyJson: JSON.stringify(body.meta || {}),
+        bodyJson: body.meta || {},
         isPublished: true,
       },
     });

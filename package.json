@@ -4,13 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
-    "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
-    "build:preview": "prisma generate && prisma db push --skip-generate && tsx prisma/seed.ts && tsx prisma/sync-instagram.ts && next build"
+    "postinstall": "prisma generate",
+    "db:local": "psql \"$DIRECT_URL\" -f supabase/schema-central.sql",
+    "db:sync-instagram": "tsx prisma/sync-instagram.ts"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
