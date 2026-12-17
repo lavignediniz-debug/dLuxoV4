@@ -1,4 +1,5 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import { Type } from "@google/genai";
+import { GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini-client";
 import { prisma } from "@/lib/prisma";
 
 export type DirectTopicClassification =
@@ -67,12 +68,11 @@ export async function evaluateDirectMessageWithGuardrails(
   let aiSuggestedReply =
     "Olá! Trabalhamos com marcenaria arquitetônica sob medida em Salvador (Caminho das Árvores), utilizando lâminas naturais, laca acetinada, serralheria em Metalon, blindagem WFP e ferragens Blum. Para iniciar seu diagnóstico de projeto ou acessar nosso portfólio, toque no link da nossa bio (/concierge)!";
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (apiKey) {
+  const ai = getGeminiClient();
+  if (ai) {
     try {
-      const ai = new GoogleGenAI({ apiKey });
       const res = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: GEMINI_MODEL,
         contents: [
           {
             role: "user",
@@ -133,7 +133,7 @@ Mensagem de ${cleanHandle}: "${messageText}"`,
       console.error("[Direct Guardrails Fallback]:", err);
     }
   } else {
-    // Inferência semântica local determinística quando GEMINI_API_KEY está ausente em homologação
+    // Inferência semântica local determinística quando o Gemini não está configurado (sem Vertex AI nem GEMINI_API_KEY)
     const norm = messageText
       .toLowerCase()
       .normalize("NFD")

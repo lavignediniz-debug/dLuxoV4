@@ -1,4 +1,5 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import { Type } from "@google/genai";
+import { GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini-client";
 import { prisma } from "@/lib/prisma";
 
 export interface PublishGovernanceCheck {
@@ -67,12 +68,11 @@ export async function processLeoWhatsappFeedback(
   let confidence = 0.9;
   let updatedCaption = post.caption;
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (apiKey) {
+  const ai = getGeminiClient();
+  if (ai) {
     try {
-      const ai = new GoogleGenAI({ apiKey });
       const res = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: GEMINI_MODEL,
         contents: [
           {
             role: "user",

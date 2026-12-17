@@ -1,4 +1,5 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import { Type } from "@google/genai";
+import { GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini-client";
 import {
   ExtractedModuleInput,
   FinishCategory,
@@ -434,11 +435,10 @@ export async function runDluxoInsightRoomAgent(
 
   let extracted = buildContextualEngineeringSynthesis(req);
 
-  // Se GEMINI_API_KEY estiver configurada e houver arquivos reais, enriquece com leitura multimodal Gemini!
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (apiKey && req.files.length > 0) {
+  // Se o Gemini estiver disponível (Vertex AI ou GEMINI_API_KEY) e houver arquivos reais, enriquece com leitura multimodal Gemini!
+  const ai = getGeminiClient();
+  if (ai && req.files.length > 0) {
     try {
-      const ai = new GoogleGenAI({ apiKey });
       const parts: Array<
         | { text: string }
         | { inlineData: { mimeType: string; data: string } }
@@ -466,7 +466,7 @@ export async function runDluxoInsightRoomAgent(
       }
 
       const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: GEMINI_MODEL,
         contents: [{ role: "user", parts }],
         config: {
           responseMimeType: "application/json",
