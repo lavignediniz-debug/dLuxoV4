@@ -9,14 +9,15 @@
     "lint": "next lint",
     "test": "vitest run",
     "db:push": "prisma db push",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "build:preview": "prisma generate && prisma db push --skip-generate && tsx prisma/seed.ts && tsx prisma/sync-instagram.ts && next build"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
     "@prisma/client": "6.6.0",
     "jszip": "^3.10.1",
     "lucide-react": "^0.475.0",
-    "next": "15.2.4",
+    "next": "15.5.29",
     "pdf-lib": "^1.17.1",
     "react": "19.0.0",
     "react-dom": "19.0.0",
