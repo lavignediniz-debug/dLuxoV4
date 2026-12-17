@@ -14,8 +14,6 @@ env:
     secret: dluxo-database-url
   - variable: DIRECT_URL
     secret: dluxo-direct-url
-    availability:
-      - BUILD
 
   # Painel /admin e webhook de aprovação
   - variable: ADMIN_PASSCODE
