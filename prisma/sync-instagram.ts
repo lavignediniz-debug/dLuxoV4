@@ -1,4 +1,7 @@
 import { PrismaClient } from "@prisma/client";
+import { assertSeedAllowed } from "./guard";
+
+assertSeedAllowed("sync-instagram");
 
 const prisma = new PrismaClient();
 
@@ -72,7 +75,7 @@ async function syncRealInstagramAssets() {
         "Revestimento contínuo em lâmina de madeira natural valorizando veios orgânicos autênticos, aconchego e acabamento de alta costura.",
       category: "Living & Painéis Assinados",
       coverImage: "/portfolio/living-lamina-rogerio-menezes.jpg",
-      bodyJson: JSON.stringify({
+      bodyJson: {
         area: "Projeto Assinado",
         architect: "Rogério Menezes (@rogeriomenezes)",
         location: "Salvador — BA",
@@ -82,7 +85,7 @@ async function syncRealInstagramAssets() {
           "Encontros limpos sem topos aparentes e iluminação arquitetônica",
           "Collab de destaque com o escritório Rogério Menezes",
         ],
-      }),
+      },
     },
     {
       section: "PORTFOLIO",
@@ -92,7 +95,7 @@ async function syncRealInstagramAssets() {
         "Integração entre marcenaria amadeirada sob medida, torre de eletros embutida, cristaleira e iluminação linear quente.",
       category: "Cozinhas & Espaços Gourmet",
       coverImage: "/portfolio/gourmet-amadeirado-vr-arq.jpg",
-      bodyJson: JSON.stringify({
+      bodyJson: {
         area: "Gourmet Completo",
         architect: "VR Arquitetura e Interiores (@vr_arqinteriores)",
         location: "Salvador — BA",
@@ -102,7 +105,7 @@ async function syncRealInstagramAssets() {
           "Proteção contra umidade e calor na zona de cocção e lavagem",
           "Alinhamento contínuo de frentes sem réguas largas de fechamento",
         ],
-      }),
+      },
     },
     {
       section: "PORTFOLIO",
@@ -112,7 +115,7 @@ async function syncRealInstagramAssets() {
         "Armários superiores com usinagem vazada especial harmonizando laca/unicolor suave, madeira natural e ventilação permanente.",
       category: "Cozinhas & Espaços Gourmet",
       coverImage: "/portfolio/gourmet-vazado-fabiana-lessa.jpg",
-      bodyJson: JSON.stringify({
+      bodyJson: {
         area: "Gourmet & Jantar",
         architect: "Arq. Fabiana Lessa (@fabianelessa1)",
         location: "Salvador — BA",
@@ -122,7 +125,7 @@ async function syncRealInstagramAssets() {
           "Ferragens amortecidas silenciosas de alta durabilidade",
           "Harmonia entre tons neutros suaves e textura madeirada",
         ],
-      }),
+      },
     },
     {
       section: "PORTFOLIO",
@@ -132,7 +135,7 @@ async function syncRealInstagramAssets() {
         "Marcenaria em tons claros com puxadores discretos usinados e gavetões estruturais de extração total voltados para a área verde.",
       category: "Cozinhas & Espaços Gourmet",
       coverImage: "/portfolio/gourmet-ilha-lais-galvao.jpg",
-      bodyJson: JSON.stringify({
+      bodyJson: {
         area: "Varanda & Gourmet",
         architect: "Laís Galvão Arquitetura (@laisgalvaoarq)",
         location: "Salvador — BA",
@@ -142,7 +145,7 @@ async function syncRealInstagramAssets() {
           "Acabamento claro acetinado com proteção para área semi-aberta",
           "Puxadores discretos integrados ao desenho arquitetônico",
         ],
-      }),
+      },
     },
     {
       section: "PORTFOLIO",
@@ -152,7 +155,7 @@ async function syncRealInstagramAssets() {
         "Painéis piso-teto, volumetria minimalista e rasgos luminosos planejados para valorizar a arquitetura de interiores.",
       category: "Living & Painéis Assinados",
       coverImage: "/portfolio/living-caio-menezes.jpg",
-      bodyJson: JSON.stringify({
+      bodyJson: {
         area: "Living Integrado",
         architect: "Caio Menezes Arquitetura (@caiomenezesarquitetura)",
         location: "Salvador — BA",
@@ -162,7 +165,7 @@ async function syncRealInstagramAssets() {
           "Integração invisível de cabeamento de áudio, vídeo e drivers LED",
           "Execução milimétrica do piso ao forro de gesso",
         ],
-      }),
+      },
     },
     {
       section: "PORTFOLIO",
@@ -172,7 +175,7 @@ async function syncRealInstagramAssets() {
         "Marcenaria completa integrando sala de estar, painel multifuncional e suíte master com aproveitamento total de cada centímetro.",
       category: "Residencial Completo",
       coverImage: "/portfolio/ape-curi-itaigara-leela.webp",
-      bodyJson: JSON.stringify({
+      bodyJson: {
         area: "Apartamento Completo",
         architect: "Leela Arquitetura Criativa (@leelaarquitetura)",
         location: "Itaigara — Salvador/BA",
@@ -182,7 +185,7 @@ async function syncRealInstagramAssets() {
           "Painel de TV integrado à marcenaria da suíte master",
           "Vedação nos 4 topos e ferragens ocultas amortecidas",
         ],
-      }),
+      },
     },
     {
       section: "PORTFOLIO",
@@ -192,7 +195,7 @@ async function syncRealInstagramAssets() {
         "Portas mimetizadas, nichos leves e volumes arquitetônicos que parecem surgir da própria parede em silêncio visual.",
       category: "Suítes, Closets & Home Office",
       coverImage: "/portfolio/home-office-invisivel-lis-machado.jpg",
-      bodyJson: JSON.stringify({
+      bodyJson: {
         area: "Home Office Autoral",
         architect: "Lis Machado Arquitetura (@lismachado.arq)",
         location: "Salvador — BA",
@@ -202,7 +205,7 @@ async function syncRealInstagramAssets() {
           "Prateleiras em 18mm/engrossadas dimensionadas para não selar com livros",
           "Passagem limpa de tomadas e conectividade oculta na bancada",
         ],
-      }),
+      },
     },
     {
       section: "PORTFOLIO",
@@ -212,7 +215,7 @@ async function syncRealInstagramAssets() {
         "Serralheria fina em Metalon combinada à madeira natural e sala de reunião executiva com infraestrutura tecnológica embutida.",
       category: "Corporativo, Clínicas & Mostras",
       coverImage: "/portfolio/corporativo-metalon-arktetos.jpg",
-      bodyJson: JSON.stringify({
+      bodyJson: {
         area: "Sede Corporativa",
         architect: "Arktetos (@arktetos)",
         location: "Caminho das Árvores / Salvador — BA",
@@ -222,7 +225,7 @@ async function syncRealInstagramAssets() {
           "Painéis amadeirados acústicos na sala de conselho/reunião",
           "Alta resistência mecânica para rotina corporativa intensa",
         ],
-      }),
+      },
     },
     {
       section: "PORTFOLIO",
@@ -232,7 +235,7 @@ async function syncRealInstagramAssets() {
         "Contraste sofisticado entre laca acetinada colorida sob medida e nichos amadeirados iluminados.",
       category: "Living & Painéis Assinados",
       coverImage: "/portfolio/laca-azul-mariana-almeida.jpg",
-      bodyJson: JSON.stringify({
+      bodyJson: {
         area: "Interiores Assinado",
         architect: "Mariana Almeida Arquitetura (@marianalmeida.arq)",
         location: "Salvador — BA",
@@ -242,7 +245,7 @@ async function syncRealInstagramAssets() {
           "Encontros precisos entre caixaria colorida e nicho amadeirado",
           "Padrão executivo aplicado também em clínicas premium de saúde",
         ],
-      }),
+      },
     },
     {
       section: "PORTFOLIO",
@@ -252,7 +255,7 @@ async function syncRealInstagramAssets() {
         "O luxo que mora por dentro: divisores inteligentes de talheres, extração total silenciosa e ferragens austríacas Blum.",
       category: "Cozinhas & Espaços Gourmet",
       coverImage: "/portfolio/detalhe-interno-blum.jpg",
-      bodyJson: JSON.stringify({
+      bodyJson: {
         area: "Detalhamento Interno",
         architect: "Engenharia Executiva DLUXO",
         location: "Salvador — BA",
@@ -262,7 +265,7 @@ async function syncRealInstagramAssets() {
           "Organizadores internos sob medida para facas, temperos e louças",
           "Fita ABS 1mm e todos os 4 topos vedados contra umidade",
         ],
-      }),
+      },
     },
     {
       section: "PORTFOLIO",
@@ -272,7 +275,7 @@ async function syncRealInstagramAssets() {
         "Marcenaria suspensa para área úmida com iluminação indireta difusa, puxadores usinados e proteção hídrica.",
       category: "Suítes, Closets & Home Office",
       coverImage: "/portfolio/lavabo-iluminado.jpg",
-      bodyJson: JSON.stringify({
+      bodyJson: {
         area: "Lavabo & Suíte",
         architect: "Execução Sob Medida DLUXO",
         location: "Salvador — BA",
@@ -282,7 +285,7 @@ async function syncRealInstagramAssets() {
           "Dobradiças em Aço Inox 304 imunes à oxidação e vapor",
           "Drivers de LED alocados em ponto ventilado de fácil manutenção",
         ],
-      }),
+      },
     },
     {
       section: "PORTFOLIO",
@@ -292,7 +295,7 @@ async function syncRealInstagramAssets() {
         "Presença comprovada na principal mostra de arquitetura da Bahia e nas áreas comuns do 1º residencial GBC Platina do Nordeste.",
       category: "Corporativo, Clínicas & Mostras",
       coverImage: "/portfolio/painel-ripado-porta-mimetizada.jpg",
-      bodyJson: JSON.stringify({
+      bodyJson: {
         area: "Mostras & Empreendimentos",
         architect: "Mostra Casas Conceito / Grupo Prima & Acciona",
         location: "Horto Florestal & Salvador — BA",
@@ -302,7 +305,7 @@ async function syncRealInstagramAssets() {
           "Homologada por grandes incorporadoras e arquitetos de mostras na Bahia",
           "Capacidade produtiva para residências completas e áreas comuns de luxo",
         ],
-      }),
+      },
     },
   ];
 
@@ -322,7 +325,7 @@ async function syncRealInstagramAssets() {
         visualBriefing:
           "Usar as fotos profissionais de alta resolução já marcadas na aba Marcados (/portfolio/ape-curi-itaigara-leela.webp) + alinhar WhatsApp prévio com @leelaarquitetura para aceite imediato do Collab na 1ª hora.",
         ctaTarget: "DLUXO_INSIGHT",
-        status: "APPROVED",
+        status: "APPROVED_BY_LEO",
       },
       {
         pillar: "ENGENHARIA_SILENCIOSA",
@@ -346,7 +349,7 @@ async function syncRealInstagramAssets() {
         visualBriefing:
           "Sequência rápida unindo a Estante em Metalon + Sala de Reunião Executiva assinadas pela @arktetos (/portfolio/corporativo-metalon-arktetos.jpg e /portfolio/sala-reuniao-arktetos.jpg).",
         ctaTarget: "GOOGLE_MEET",
-        status: "APPROVED",
+        status: "APPROVED_BY_LEO",
       },
       {
         pillar: "MARCENARIA_CLARA",

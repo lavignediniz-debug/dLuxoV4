@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   checkCepCoverage,
@@ -142,13 +143,13 @@ export async function POST(req: Request) {
       roomOrder: number;
       roomType: string;
       roomName: string;
-      uploadedFilesJson: string;
+      uploadedFilesJson: Prisma.InputJsonValue;
       userAnchorMeters: number | null;
       scaleConfidence: number;
       equivalentAreaM2: number;
       complexityFactor: number;
-      interactiveReportJson: string;
-      backstageCalcmeItemsJson: string;
+      interactiveReportJson: Prisma.InputJsonValue;
+      backstageCalcmeItemsJson: Prisma.InputJsonValue;
     }> = [];
     for (let idx = 0; idx < rooms.length; idx++) {
       const room = rooms[idx];
@@ -186,20 +187,17 @@ export async function POST(req: Request) {
         roomOrder: idx + 1,
         roomType: room.roomType,
         roomName: room.roomName,
-        uploadedFilesJson: JSON.stringify(
-          (room.files || []).map((f) => ({
-            fileName: f.fileName,
-            mimeType: f.mimeType,
-          }))
-        ),
+        uploadedFilesJson: (room.files || []).map((f) => ({
+          fileName: f.fileName,
+          mimeType: f.mimeType,
+        })),
         userAnchorMeters: room.userAnchorMeters ?? null,
         scaleConfidence: report.scaleConfidence,
         equivalentAreaM2: report.engineering.equivalentAreaM2,
         complexityFactor: report.engineering.complexityFactor,
-        interactiveReportJson: JSON.stringify(report),
-        backstageCalcmeItemsJson: JSON.stringify(
-          report.engineering.backstageCalcmeItems
-        ),
+        interactiveReportJson: report as unknown as Prisma.InputJsonValue,
+        backstageCalcmeItemsJson: report.engineering
+          .backstageCalcmeItems as unknown as Prisma.InputJsonValue,
       });
     }
 

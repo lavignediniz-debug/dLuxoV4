@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { InteractiveSessionDashboard } from "@/components/insight/InteractiveSessionDashboard";
 import type { InteractiveEnvironmentReport } from "@/lib/ai/dluxo-insight-agent";
+import { readJson } from "@/lib/json-field";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ export default async function InsightSessionPanelPage({
     roomName: r.roomName,
     roomType: r.roomType,
     equivalentAreaM2: r.equivalentAreaM2,
-    report: JSON.parse(r.interactiveReportJson) as InteractiveEnvironmentReport,
+    report: readJson<InteractiveEnvironmentReport>(r.interactiveReportJson, {} as InteractiveEnvironmentReport),
   }));
 
   return (

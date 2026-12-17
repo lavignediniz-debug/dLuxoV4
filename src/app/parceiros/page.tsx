@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { Instagram, Handshake, Compass, Video, Award } from "lucide-react";
+import { readJson } from "@/lib/json-field";
 
 export const dynamic = "force-dynamic";
 
@@ -143,7 +144,7 @@ export default async function ParceirosPage() {
 
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
           {portfolioPhotos.map((item) => {
-            const parsed = JSON.parse(item.bodyJson || "{}");
+            const parsed = readJson<Record<string, any>>(item.bodyJson, {});
             return (
               <a
                 key={item.id}

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { Building2, CheckCircle2, Compass, Instagram } from "lucide-react";
+import { readJson } from "@/lib/json-field";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export default async function ProjetosPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
         {projects.map((p) => {
-          const meta = JSON.parse(p.bodyJson || "{}");
+          const meta = readJson<Record<string, any>>(p.bodyJson, {});
           return (
             <div
               key={p.id}
