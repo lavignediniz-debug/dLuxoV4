@@ -1,4 +1,5 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import { Type } from "@google/genai";
+import { GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini-client";
 
 export interface CurrentAuditFinding {
   field: string;
@@ -221,12 +222,11 @@ export async function generateReelsFirstPostIdea(
   const format: "REELS" | "CARROSSEL" = isCarousel ? "CARROSSEL" : "REELS";
   const isTaggedCollab = daySlot === "SEGUNDA_REEL_COLLAB" && Boolean(collabArchitect);
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (apiKey) {
+  const ai = getGeminiClient();
+  if (ai) {
     try {
-      const ai = new GoogleGenAI({ apiKey });
       const res = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: GEMINI_MODEL,
         contents: [
           {
             role: "user",

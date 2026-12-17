@@ -9,7 +9,7 @@ runConfig:
   memoryMiB: 512
 
 env:
-  # Banco: Supabase central (BotsFamiliaDiniz)
+  # Banco: Supabase central (dluxo-central)
   - variable: DATABASE_URL
     secret: dluxo-database-url
   - variable: DIRECT_URL
@@ -29,9 +29,22 @@ env:
     availability:
       - RUNTIME
 
-  # IA (rascunhos de legenda e diagnóstico)
-  - variable: GEMINI_API_KEY
-    secret: dluxo-gemini-api-key
+  # IA (rascunhos de legenda e diagnóstico): Gemini pelo Vertex AI do projeto
+  # Google Cloud da dLuxo. Autentica pela conta de serviço do site, sem chave.
+  - variable: GOOGLE_GENAI_USE_VERTEXAI
+    value: "true"
+    availability:
+      - RUNTIME
+  - variable: GOOGLE_CLOUD_PROJECT
+    value: gen-lang-client-0377999301
+    availability:
+      - RUNTIME
+  - variable: GOOGLE_CLOUD_LOCATION
+    value: global
+    availability:
+      - RUNTIME
+  - variable: GEMINI_MODEL
+    value: gemini-3.5-flash
     availability:
       - RUNTIME
 
