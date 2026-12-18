@@ -94,7 +94,7 @@ export default function OrcamentoEnviar() {
   useEffect(() => {
     const raw = sessionStorage.getItem("dluxo_insight_user");
     if (!raw) {
-      router.replace("/novo/orcamento");
+      router.replace("/orcamento");
       return;
     }
     setUsuario(JSON.parse(raw));
@@ -198,7 +198,7 @@ export default function OrcamentoEnviar() {
         return;
       }
       if (!data.ok) throw new Error(data.error || "Não conseguimos analisar o projeto.");
-      router.push(`/novo/orcamento/${data.sessionId}`);
+      router.push(`/orcamento/${data.sessionId}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Falha ao processar.");
       setEnviando(false);

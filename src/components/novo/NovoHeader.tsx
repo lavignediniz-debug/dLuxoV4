@@ -1,18 +1,18 @@
 import Link from "next/link";
 
 const LINKS = [
-  { href: "/novo#orcamento", label: "Como funciona" },
-  { href: "/novo#projetos", label: "Projetos" },
-  { href: "/novo#processo", label: "Processo" },
-  { href: "/novo#sobre", label: "Sobre" },
-  { href: "/novo#contato", label: "Contato" },
+  { href: "/#orcamento", label: "Como funciona" },
+  { href: "/#projetos", label: "Projetos" },
+  { href: "/#processo", label: "Processo" },
+  { href: "/#sobre", label: "Sobre" },
+  { href: "/#contato", label: "Contato" },
 ];
 
 export function NovoHeader() {
   return (
     <header className="sticky top-0 z-40 bg-[#F5F1EA]/90 backdrop-blur border-b border-[#1E1E1C]/10">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
-        <Link href="/novo" className="text-2xl tracking-tight" style={{ fontFamily: "var(--font-display)" }}>
+        <Link href="/" className="text-2xl tracking-tight" style={{ fontFamily: "var(--font-display)" }}>
           dLuxo
         </Link>
         <nav className="hidden items-center gap-8 text-sm text-[#1E1E1C]/70 md:flex">
@@ -23,7 +23,7 @@ export function NovoHeader() {
           ))}
         </nav>
         <a
-          href="/novo/orcamento"
+          href="/orcamento"
           className="rounded-full bg-[#1E1E1C] px-4 py-2 text-sm text-[#F5F1EA] transition hover:bg-[#A0714F]"
         >
           Orçamento grátis

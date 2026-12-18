@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
-import { SiteChrome } from "@/components/layout/SiteChrome";
 
 const serif = Cormorant_Garamond({
   subsets: ["latin"],
@@ -18,9 +15,9 @@ const sans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "DLUXO | Marcenaria Arquitetônica de Alto Padrão em Salvador",
+  title: "dLuxo · Marcenaria sob medida em Salvador",
   description:
-    "Marcenaria arquitetônica para projetos assinados em Salvador e Litoral Norte. Showroom Virtual, Catálogo Técnico WFP & Naval e diagnóstico online DLUXO Insight.",
+    "Descubra quanto custa o seu móvel planejado com o orçamento grátis da dLuxo: envie a planta e veja as faixas de preço de Salvador na hora, sem vendedor.",
 };
 
 export default function RootLayout({
@@ -31,13 +28,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className={`${serif.variable} ${sans.variable}`}>
       <body className="font-sans min-h-screen flex flex-col bg-dluxo-obsidian text-dluxo-sand">
-        <SiteChrome>
-          <Navbar />
-        </SiteChrome>
-        <main className="flex-1">{children}</main>
-        <SiteChrome>
-          <Footer />
-        </SiteChrome>
+        {children}
       </body>
     </html>
   );
