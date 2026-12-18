@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { linkWhatsApp } from "./contato";
 
 const LINKS = [
+  { href: "/novo#orcamento", label: "Como funciona" },
   { href: "/novo#projetos", label: "Projetos" },
   { href: "/novo#processo", label: "Processo" },
   { href: "/novo#sobre", label: "Sobre" },
@@ -23,12 +23,10 @@ export function NovoHeader() {
           ))}
         </nav>
         <a
-          href={linkWhatsApp()}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-full border border-[#1E1E1C] px-4 py-2 text-sm transition hover:bg-[#1E1E1C] hover:text-[#F5F1EA]"
+          href="/insight"
+          className="rounded-full bg-[#1E1E1C] px-4 py-2 text-sm text-[#F5F1EA] transition hover:bg-[#A0714F]"
         >
-          WhatsApp
+          Orçamento grátis
         </a>
       </div>
     </header>

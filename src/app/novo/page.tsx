@@ -17,6 +17,44 @@ const DESTAQUES = [
   "corporativo-metalon-sala-reuniao-arktetos",
 ];
 
+// Por enquanto aponta para o diagnóstico com IA atual; depois vira o fluxo no estilo novo.
+const ORCAMENTO_HREF = "/insight";
+
+const GARANTIAS = [
+  "Grátis",
+  "Sem ligação de vendedor",
+  "Sem CPF",
+  "Resultado na hora",
+  "Salvador e Litoral Norte",
+];
+
+const PASSOS = [
+  {
+    n: "01",
+    titulo: "Onde é a obra",
+    texto: "Informe o CEP. Atendemos Salvador, Lauro de Freitas e o Litoral Norte da Bahia.",
+  },
+  {
+    n: "02",
+    titulo: "Envie o projeto",
+    texto:
+      "Planta baixa ou imagens 3D de até 4 ambientes, com uma medida de referência. Vale PDF ou foto.",
+  },
+  {
+    n: "03",
+    titulo: "Veja seu orçamento",
+    texto:
+      "As faixas de investimento de cada ambiente aparecem na tela e ficam salvas para você voltar quando quiser.",
+  },
+];
+
+const ENTREGAS = [
+  "Faixas de investimento por ambiente, com preços reais de Salvador",
+  "O que pede marcenaria sob medida e o que pode ser mais simples",
+  "Onde dá para economizar sem perder qualidade",
+  "Materiais indicados para umidade e maresia",
+];
+
 const PROCESSO = [
   {
     n: "01",
@@ -63,32 +101,50 @@ export default async function NovoHome() {
 
   return (
     <main>
-      {/* ABERTURA */}
+      {/* ABERTURA: orçamento grátis no centro */}
       <section className="mx-auto max-w-6xl px-5 pt-16 pb-20 sm:px-8 sm:pt-24">
         <p className="text-xs uppercase tracking-[0.2em] text-[#8A877F]">
-          Marcenaria sob medida · Salvador
+          Orçamento grátis · sem vendedor
         </p>
         <h1
-          className="mt-6 max-w-4xl text-5xl leading-[1.02] tracking-tight sm:text-7xl"
+          className="mt-6 max-w-4xl text-5xl leading-[1.04] tracking-tight sm:text-6xl lg:text-7xl"
           style={serif}
         >
-          Móveis que parecem ter nascido <em className="text-[#A0714F]">com a casa</em>.
+          Descubra quanto custa o seu planejado{" "}
+          <em className="text-[#A0714F]">antes de falar com alguém</em>.
         </h1>
         <div className="mt-10 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
           <p className="max-w-xl text-lg leading-relaxed text-[#1E1E1C]/75">
-            Executamos projetos de arquitetura em Salvador e no Litoral Norte, do detalhamento à
-            montagem, com equipe própria.
+            Envie a planta ou as imagens do seu projeto. Em poucos minutos você vê, aqui mesmo, as
+            faixas de investimento de cada ambiente com os preços reais de Salvador. Ninguém vai te
+            ligar.
           </p>
-          <a
-            href={linkWhatsApp()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex w-fit items-center gap-3 rounded-full bg-[#1E1E1C] px-7 py-4 text-sm text-[#F5F1EA] transition hover:bg-[#A0714F]"
-          >
-            Conversar sobre meu projeto
-            <span aria-hidden>→</span>
-          </a>
+          <div className="flex flex-col gap-3">
+            <a
+              href={ORCAMENTO_HREF}
+              className="inline-flex w-fit items-center gap-3 rounded-full bg-[#1E1E1C] px-7 py-4 text-sm text-[#F5F1EA] transition hover:bg-[#A0714F]"
+            >
+              Fazer meu orçamento grátis
+              <span aria-hidden>→</span>
+            </a>
+            <a
+              href={linkWhatsApp()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-[#8A877F] underline-offset-4 hover:text-[#1E1E1C] hover:underline"
+            >
+              prefere conversar? chame no WhatsApp
+            </a>
+          </div>
         </div>
+        <ul className="mt-12 flex flex-wrap gap-x-8 gap-y-2 border-t border-[#1E1E1C]/10 pt-6 text-sm text-[#8A877F]">
+          {GARANTIAS.map((g) => (
+            <li key={g} className="flex items-center gap-2">
+              <span className="h-1 w-1 rounded-full bg-[#A0714F]" aria-hidden />
+              {g}
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="mx-auto max-w-6xl px-5 sm:px-8">
@@ -105,11 +161,54 @@ export default async function NovoHome() {
         <p className="mt-3 text-xs text-[#8A877F]">Living em lâmina natural · projeto Rogério Menezes</p>
       </section>
 
+      {/* COMO FUNCIONA O ORÇAMENTO */}
+      <section id="orcamento" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-28 sm:px-8">
+        <h2 className="max-w-2xl text-4xl tracking-tight sm:text-5xl" style={serif}>
+          Três passos, e o orçamento aparece na sua tela.
+        </h2>
+        <ol className="mt-16 grid grid-cols-1 gap-10 md:grid-cols-3">
+          {PASSOS.map((p) => (
+            <li key={p.n} className="border-t border-[#1E1E1C]/20 pt-5">
+              <div className="text-sm text-[#A0714F]">{p.n}</div>
+              <div className="mt-2 text-2xl" style={serif}>
+                {p.titulo}
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-[#1E1E1C]/70">{p.texto}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-20 grid grid-cols-1 gap-10 rounded-sm bg-[#EFE9DF] p-8 sm:p-12 md:grid-cols-2">
+          <div>
+            <h3 className="text-3xl tracking-tight" style={serif}>
+              O que você recebe
+            </h3>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#1E1E1C]/70">
+              Um retrato honesto do seu projeto, para decidir com calma e comparar com qualquer
+              empresa.
+            </p>
+            <a
+              href={ORCAMENTO_HREF}
+              className="mt-8 inline-flex w-fit items-center gap-3 rounded-full bg-[#1E1E1C] px-6 py-3 text-sm text-[#F5F1EA] transition hover:bg-[#A0714F]"
+            >
+              Começar agora
+              <span aria-hidden>→</span>
+            </a>
+          </div>
+          <ul className="divide-y divide-[#1E1E1C]/10 border-y border-[#1E1E1C]/10">
+            {ENTREGAS.map((e) => (
+              <li key={e} className="py-4 text-[#1E1E1C]/85">
+                {e}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       {/* PROJETOS */}
       <section id="projetos" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-28 sm:px-8">
         <div className="flex items-end justify-between gap-6">
           <h2 className="text-4xl tracking-tight sm:text-5xl" style={serif}>
-            Projetos
+            Feitos por nós
           </h2>
           <a href="/projetos" className="text-sm text-[#8A877F] underline-offset-4 hover:underline">
             Ver todos
@@ -148,7 +247,7 @@ export default async function NovoHome() {
       <section id="processo" className="scroll-mt-20 border-y border-[#1E1E1C]/10 bg-[#EFE9DF]">
         <div className="mx-auto max-w-6xl px-5 py-28 sm:px-8">
           <h2 className="max-w-2xl text-4xl tracking-tight sm:text-5xl" style={serif}>
-            Do projeto à montagem, um só responsável.
+            Gostou do orçamento? Do projeto à montagem, um só responsável.
           </h2>
           <ol className="mt-16 grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
             {PROCESSO.map((etapa) => (
@@ -211,31 +310,40 @@ export default async function NovoHome() {
       {/* CONTATO */}
       <section id="contato" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-28 sm:px-8">
         <h2 className="max-w-3xl text-5xl tracking-tight sm:text-6xl" style={serif}>
-          Tem um projeto em mãos?
+          Quanto custa o seu? Descubra em minutos.
         </h2>
         <p className="mt-6 max-w-xl text-lg leading-relaxed text-[#1E1E1C]/75">
-          Mande as plantas ou fotos do projeto pelo WhatsApp. Respondemos com os próximos passos e uma
-          estimativa inicial.
+          Grátis, sem compromisso e sem vendedor. Se fizer sentido, você chama a gente quando
+          quiser.
         </p>
         <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center">
+          <a
+            href={ORCAMENTO_HREF}
+            className="inline-flex w-fit items-center gap-3 rounded-full bg-[#1E1E1C] px-7 py-4 text-sm text-[#F5F1EA] transition hover:bg-[#A0714F]"
+          >
+            Fazer meu orçamento grátis
+            <span aria-hidden>→</span>
+          </a>
           <a
             href={linkWhatsApp()}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex w-fit items-center gap-3 rounded-full bg-[#1E1E1C] px-7 py-4 text-sm text-[#F5F1EA] transition hover:bg-[#A0714F]"
+            className="text-sm text-[#8A877F] underline-offset-4 hover:text-[#1E1E1C] hover:underline"
           >
-            WhatsApp {WHATSAPP_EXIBICAO}
-            <span aria-hidden>→</span>
+            ou fale no WhatsApp {WHATSAPP_EXIBICAO}
           </a>
+        </div>
+        <p className="mt-16 text-sm text-[#8A877F]">
+          Acompanhe o dia a dia no Instagram{" "}
           <a
             href={`https://instagram.com/${INSTAGRAM}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm text-[#8A877F] underline-offset-4 hover:text-[#1E1E1C] hover:underline"
+            className="underline-offset-4 hover:text-[#1E1E1C] hover:underline"
           >
-            ou veja o dia a dia no Instagram
+            @{INSTAGRAM}
           </a>
-        </div>
+        </p>
       </section>
     </main>
   );
