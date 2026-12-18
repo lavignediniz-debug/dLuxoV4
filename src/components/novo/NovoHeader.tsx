@@ -23,7 +23,7 @@ export function NovoHeader() {
           ))}
         </nav>
         <a
-          href="/insight"
+          href="/novo/orcamento"
           className="rounded-full bg-[#1E1E1C] px-4 py-2 text-sm text-[#F5F1EA] transition hover:bg-[#A0714F]"
         >
           Orçamento grátis

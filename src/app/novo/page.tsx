@@ -17,8 +17,8 @@ const DESTAQUES = [
   "corporativo-metalon-sala-reuniao-arktetos",
 ];
 
-// Por enquanto aponta para o diagnóstico com IA atual; depois vira o fluxo no estilo novo.
-const ORCAMENTO_HREF = "/insight";
+// Fluxo do orçamento grátis no estilo novo.
+const ORCAMENTO_HREF = "/novo/orcamento";
 
 const GARANTIAS = [
   "Grátis",
