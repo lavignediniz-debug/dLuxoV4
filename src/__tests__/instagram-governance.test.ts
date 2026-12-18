@@ -13,11 +13,11 @@ describe("Governança Editorial DLUXO Signature — Instagram, Concierge & CRM",
   it("garante zero referências datadas a '2027' nos componentes visuais da marca", async () => {
     const filesToCheck = [
       "src/app/layout.tsx",
-      "src/components/layout/Navbar.tsx",
-      "src/components/layout/Footer.tsx",
-      "src/app/page.tsx",
-      "src/app/concierge/page.tsx",
-      "src/app/linhas-exclusivas/page.tsx",
+      "src/app/(site)/layout.tsx",
+      "src/app/(site)/page.tsx",
+      "src/app/(site)/orcamento/page.tsx",
+      "src/components/novo/NovoHeader.tsx",
+      "src/components/novo/NovoFooter.tsx",
       "src/components/admin/AdminNav.tsx",
     ];
 

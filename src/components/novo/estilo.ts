@@ -1,4 +1,4 @@
-// Tokens visuais da versão "ateliê" (prévia /novo).
+// Tokens visuais do site no estilo "ateliê".
 export const serif = { fontFamily: "var(--font-display), Georgia, serif" } as const;
 
 export const campo =

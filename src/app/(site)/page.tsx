@@ -18,7 +18,7 @@ const DESTAQUES = [
 ];
 
 // Fluxo do orçamento grátis no estilo novo.
-const ORCAMENTO_HREF = "/novo/orcamento";
+const ORCAMENTO_HREF = "/orcamento";
 
 const GARANTIAS = [
   "Grátis",
@@ -264,7 +264,7 @@ export default async function NovoHome() {
       </section>
 
       {/* MATERIAIS */}
-      <section className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-5 py-28 sm:px-8 md:grid-cols-2">
+      <section id="materiais" className="mx-auto grid scroll-mt-20 max-w-6xl grid-cols-1 gap-12 px-5 py-28 sm:px-8 md:grid-cols-2">
         <div className="relative aspect-square w-full overflow-hidden bg-[#E9E3D8]">
           <Image
             src="/portfolio/puxador-usinado-cnc.jpg"

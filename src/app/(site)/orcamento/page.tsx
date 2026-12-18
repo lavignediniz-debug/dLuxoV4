@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { avisoErro, botaoPrincipal, campo, rotulo, serif } from "@/components/novo/estilo";
 
@@ -20,6 +20,26 @@ export default function OrcamentoInicio() {
   const [sessaoExistente, setSessaoExistente] = useState<{ sessionId: string; nextDate?: string } | null>(
     null
   );
+
+  // Origem do lead: links do Instagram/Facebook chegam com ?src=...&post=...&arq=...
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const src = q.get("src");
+    if (!src || sessionStorage.getItem("dluxo_lead_channel")) return;
+    sessionStorage.setItem("dluxo_lead_channel", src);
+    const arq = q.get("arq");
+    if (arq) sessionStorage.setItem("dluxo_ref_architect", arq);
+    fetch("/api/track-origin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        channel: src,
+        campaignOrPost: q.get("post") || undefined,
+        referringArchitect: arq || undefined,
+        destination: "INSIGHT",
+      }),
+    }).catch(() => {});
+  }, []);
 
   const verificarCep = async () => {
     if (cep.replace(/\D/g, "").length < 8) return;
@@ -69,7 +89,7 @@ export default function OrcamentoInicio() {
           city: data.cepResult.city,
         })
       );
-      router.push("/novo/orcamento/enviar");
+      router.push("/orcamento/enviar");
     } catch {
       setError("Erro de conexão. Tente de novo em instantes.");
     } finally {
@@ -178,7 +198,7 @@ export default function OrcamentoInicio() {
             </p>
             <button
               type="button"
-              onClick={() => router.push(`/novo/orcamento/${sessaoExistente.sessionId}`)}
+              onClick={() => router.push(`/orcamento/${sessaoExistente.sessionId}`)}
               className={botaoPrincipal}
             >
               Abrir meu orçamento <span aria-hidden>→</span>
