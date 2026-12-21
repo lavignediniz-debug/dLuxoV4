@@ -3,6 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+interface PassoSimulado {
+  plataforma: "INSTAGRAM" | "FACEBOOK";
+  descricao: string;
+  campos: Record<string, string>;
+}
+
 export interface PostFila {
   id: string;
   title: string;
@@ -51,6 +57,7 @@ export function FilaFotosInstagram({ posts }: { posts: PostFila[] }) {
   const [legendas, setLegendas] = useState<Record<string, string>>({});
   const [datas, setDatas] = useState<Record<string, string>>({});
   const [ocupado, setOcupado] = useState<string>("");
+  const [simulacoes, setSimulacoes] = useState<Record<string, PassoSimulado[]>>({});
 
   async function enviarFotos(e: React.FormEvent) {
     e.preventDefault();
@@ -97,6 +104,31 @@ export function FilaFotosInstagram({ posts }: { posts: PostFila[] }) {
     }
   }
 
+  async function simular(postId: string) {
+    if (simulacoes[postId]) {
+      const { [postId]: _fechado, ...resto } = simulacoes;
+      void _fechado;
+      setSimulacoes(resto);
+      return;
+    }
+    setOcupado(postId + "SIMULAR");
+    setErro("");
+    try {
+      const res = await fetch("/api/admin/instagram/fotos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "SIMULAR_PUBLICACAO", postId }),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error);
+      setSimulacoes({ ...simulacoes, [postId]: data.simulacao.passos });
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Falha ao simular.");
+    } finally {
+      setOcupado("");
+    }
+  }
+
   return (
     <section className="mb-10 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
       <p className="text-[10px] uppercase tracking-[0.24em] text-dluxo-bronze font-bold">
@@ -137,8 +169,9 @@ export function FilaFotosInstagram({ posts }: { posts: PostFila[] }) {
       {erro ? <p className="mt-3 text-sm text-red-300">{erro}</p> : null}
 
       <p className="mt-3 text-xs text-dluxo-sand/50">
-        Grade: segunda, quarta e sexta às 19h. A publicação automática ainda está desligada: o agendamento só
-        organiza a fila, nada vai ao ar sozinho.
+        Grade: segunda, quarta e sexta às 19h. Cada post sai no Instagram e se repete na Página do Facebook. A
+        publicação automática ainda está desligada: o agendamento só organiza a fila, nada vai ao ar sozinho. Use
+        &quot;Simular publicação&quot; para ver exatamente o que seria enviado.
       </p>
 
       {posts.length === 0 ? (
@@ -217,6 +250,14 @@ export function FilaFotosInstagram({ posts }: { posts: PostFila[] }) {
                     <button
                       type="button"
                       disabled={Boolean(ocupado)}
+                      onClick={() => simular(p.id)}
+                      className="rounded-full border border-sky-400/40 px-4 py-2 text-sm text-sky-200 disabled:opacity-40"
+                    >
+                      {simulacoes[p.id] ? "Fechar simulação" : "Simular publicação"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={Boolean(ocupado)}
                       onClick={() => {
                         if (window.confirm("Excluir este post e as fotos dele? Não dá para desfazer.")) {
                           acao(p.id, "EXCLUIR");
@@ -227,6 +268,29 @@ export function FilaFotosInstagram({ posts }: { posts: PostFila[] }) {
                       Excluir
                     </button>
                   </div>
+                  {simulacoes[p.id] ? (
+                    <div className="rounded-lg border border-sky-400/20 bg-sky-400/[0.04] p-3 text-xs text-dluxo-sand/80">
+                      <p className="font-semibold text-sky-200">
+                        Simulação: nada foi enviado. Na hora marcada, o sistema faria isto:
+                      </p>
+                      <ol className="mt-2 grid gap-1.5 list-decimal pl-5">
+                        {simulacoes[p.id].map((passo, i) => (
+                          <li key={i}>
+                            <span className={passo.plataforma === "INSTAGRAM" ? "text-pink-300" : "text-blue-300"}>
+                              {passo.plataforma === "INSTAGRAM" ? "Instagram" : "Facebook"}
+                            </span>
+                            {": "}
+                            {passo.descricao}
+                            {passo.campos.image_url || passo.campos.url || passo.campos.video_url || passo.campos.file_url ? (
+                              <span className="block truncate text-dluxo-sand/40">
+                                {passo.campos.image_url || passo.campos.url || passo.campos.video_url || passo.campos.file_url}
+                              </span>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  ) : null}
                 </div>
               </article>
             );

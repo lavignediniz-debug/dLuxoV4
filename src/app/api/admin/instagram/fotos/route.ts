@@ -4,6 +4,8 @@ import { apagarFoto, salvarFoto } from "@/lib/midia-storage";
 import { prepararFotoFeed } from "@/lib/foto-instagram";
 import { gerarLegendaDeFotos } from "@/lib/ai/legenda-fotos";
 import { proximoHorarioLivre, slotDoDia } from "@/lib/grade-instagram";
+import { publicarPost } from "@/lib/meta-publicador";
+import { publicarDaFila } from "@/lib/publicar-fila";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -126,6 +128,21 @@ export async function POST(req: Request) {
         data: { approvedByLeo: false, status: "AWAITING_LEO_WHATSAPP" },
       });
       return NextResponse.json({ ok: true, post });
+    }
+
+    if (body.action === "SIMULAR_PUBLICACAO") {
+      // Mostra o que seria enviado à Meta, mesmo antes da aprovação. Nunca publica.
+      const simulacao = await publicarPost({ ...atual, approvedByLeo: true, architectApproved: true }, { simular: true });
+      return NextResponse.json({ ok: true, simulacao });
+    }
+
+    if (body.action === "PUBLICAR_AGORA") {
+      const resultado = await publicarDaFila(postId);
+      if (resultado.modo === "SIMULACAO") {
+        return erro("A publicação real ainda está desligada. Use \"Simular publicação\" para ver o que seria enviado.");
+      }
+      const post = await prisma.instagramPostPlan.findUnique({ where: { id: postId } });
+      return NextResponse.json({ ok: resultado.instagram.ok, resultado, post });
     }
 
     if (body.action === "EXCLUIR") {
