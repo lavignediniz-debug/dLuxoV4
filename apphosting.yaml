@@ -63,6 +63,16 @@ env:
     availability:
       - RUNTIME
 
+  # Fotos da fila do Instagram (bucket privado; o site serve em /api/midia)
+  - variable: MIDIA_BUCKET
+    value: dluxo-instagram-midia
+    availability:
+      - RUNTIME
+  - variable: SITE_URL
+    value: https://dluxoplanejados.com.br
+    availability:
+      - RUNTIME
+
   # Publicação real na Meta continua desligada até o Léo liberar
   - variable: ENABLE_META_LIVE_API
     value: "false"

@@ -205,6 +205,7 @@ model InstagramPostPlan {
   scheduledFor       DateTime? @map("scheduled_for") @db.Timestamptz
   publishedAt        DateTime? @map("published_at") @db.Timestamptz
   metaMediaId        String?   @map("meta_media_id")
+  mediaPaths         String[]  @default([]) @map("media_paths") // fotos no bucket dluxo-instagram-midia
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 

@@ -14,6 +14,7 @@
     "db:sync-instagram": "tsx prisma/sync-instagram.ts"
   },
   "dependencies": {
+    "@google-cloud/storage": "^9.1.0",
     "@google/genai": "^1.0.0",
     "@prisma/client": "6.6.0",
     "jszip": "^3.10.1",
@@ -22,6 +23,7 @@
     "pdf-lib": "^1.17.1",
     "react": "19.0.0",
     "react-dom": "19.0.0",
+    "sharp": "^0.35.6",
     "zod": "^3.24.2"
   },
   "devDependencies": {

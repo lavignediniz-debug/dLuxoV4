@@ -57,6 +57,7 @@ create table marketing.posts_instagram (
   scheduled_for timestamptz,
   published_at timestamptz,
   meta_media_id text,
+  media_paths text[] not null default '{}',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
