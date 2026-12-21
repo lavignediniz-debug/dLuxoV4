@@ -30,7 +30,7 @@ export async function gerarLegendaDeFotos(
           {
             role: "user",
             parts: [
-              { text: `${DIRETRIZ}\n\nContexto dado pelo Léo (pode estar vazio): "${contexto || ""}"\nSão ${fotos.length} foto(s) do mesmo post.` },
+              { text: `${DIRETRIZ}\n\nContexto dado pelo Léo (pode estar vazio): "${contexto || ""}"\n${fotos.length ? `São ${fotos.length} foto(s) do mesmo post.` : "É um Reel em vídeo e você não vê as imagens: baseie a legenda só no contexto, sem inventar detalhes visuais."}` },
               ...fotos.slice(0, 6).map((f) => ({
                 inlineData: { mimeType: "image/jpeg", data: f.toString("base64") },
               })),

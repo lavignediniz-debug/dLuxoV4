@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { RoteiroReel } from "@/lib/ai/roteiro-reels";
+import { enviarVideoParaFila } from "@/components/admin/enviar-video";
 
 export interface RoteiroFila {
   id: string;
@@ -29,6 +30,21 @@ export function RoteirosReels({ roteiros }: { roteiros: RoteiroFila[] }) {
   const [erro, setErro] = useState("");
   const [aberto, setAberto] = useState<string>(roteiros[0]?.id ?? "");
   const [copiado, setCopiado] = useState("");
+  const [enviando, setEnviando] = useState<{ id: string; pct: number } | null>(null);
+
+  async function subirVideo(id: string, arquivo: File | undefined) {
+    if (!arquivo) return;
+    setErro("");
+    setEnviando({ id, pct: 0 });
+    try {
+      await enviarVideoParaFila(arquivo, { roteiroId: id }, (pct) => setEnviando({ id, pct }));
+      router.refresh();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Falha ao enviar o vídeo.");
+    } finally {
+      setEnviando(null);
+    }
+  }
 
   async function chamar(corpo: Record<string, string>) {
     const res = await fetch("/api/admin/instagram/roteiros", {
@@ -118,7 +134,7 @@ export function RoteirosReels({ roteiros }: { roteiros: RoteiroFila[] }) {
 
       <p className="mt-3 text-xs text-dluxo-sand/50">
         Como usar: no Flow, crie um vídeo em 9:16 por cena colando o prompt da cena (no estilo Vanessa, adicione a
-        foto dela como ingrediente). Junte as cenas na ordem, baixe o MP4 e suba na fila. O agente lembra dos
+        foto dela como ingrediente). Junte as cenas na ordem, baixe o MP4 e clique em &quot;Subir o vídeo pronto&quot; no roteiro: ele vai para a fila com a legenda do roteiro. O agente lembra dos
         roteiros anteriores para não repetir tema nem gancho.
       </p>
 
@@ -166,6 +182,20 @@ export function RoteirosReels({ roteiros }: { roteiros: RoteiroFila[] }) {
                       >
                         {copiado === id + "legenda" ? "Copiado!" : "Copiar legenda"}
                       </button>
+                      <label className="cursor-pointer rounded-full bg-dluxo-bronze px-4 py-2 text-sm font-semibold text-dluxo-charcoal">
+                        {enviando?.id === id
+                          ? `Enviando ${enviando.pct}%...`
+                          : temVideo
+                            ? "Trocar vídeo"
+                            : "Subir o vídeo pronto (MP4)"}
+                        <input
+                          type="file"
+                          accept="video/mp4"
+                          className="hidden"
+                          disabled={Boolean(enviando)}
+                          onChange={(e) => subirVideo(id, e.target.files?.[0])}
+                        />
+                      </label>
                       {!temVideo ? (
                         <button
                           type="button"

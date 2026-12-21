@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { enviarVideoParaFila } from "@/components/admin/enviar-video";
 
 interface PassoSimulado {
   plataforma: "INSTAGRAM" | "FACEBOOK";
@@ -57,6 +58,9 @@ export function FilaFotosInstagram({ posts }: { posts: PostFila[] }) {
   const [legendas, setLegendas] = useState<Record<string, string>>({});
   const [datas, setDatas] = useState<Record<string, string>>({});
   const [ocupado, setOcupado] = useState<string>("");
+  const [video, setVideo] = useState<File | null>(null);
+  const [contextoVideo, setContextoVideo] = useState("");
+  const [progresso, setProgresso] = useState<number | null>(null);
   const [simulacoes, setSimulacoes] = useState<Record<string, PassoSimulado[]>>({});
 
   async function enviarFotos(e: React.FormEvent) {
@@ -101,6 +105,26 @@ export function FilaFotosInstagram({ posts }: { posts: PostFila[] }) {
       setErro(err instanceof Error ? err.message : "Falha na ação.");
     } finally {
       setOcupado("");
+    }
+  }
+
+  async function enviarVideo(e: React.FormEvent) {
+    e.preventDefault();
+    if (!video) {
+      setErro("Escolha o vídeo MP4.");
+      return;
+    }
+    setErro("");
+    setProgresso(0);
+    try {
+      await enviarVideoParaFila(video, { contexto: contextoVideo }, setProgresso);
+      setVideo(null);
+      setContextoVideo("");
+      router.refresh();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Falha ao enviar o vídeo.");
+    } finally {
+      setProgresso(null);
     }
   }
 
@@ -166,10 +190,39 @@ export function FilaFotosInstagram({ posts }: { posts: PostFila[] }) {
         </button>
       </form>
 
+      <form onSubmit={enviarVideo} className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_auto] items-end">
+        <label className="block text-sm text-dluxo-sand/80">
+          Ou um Reel pronto (MP4 vertical 9:16, até 300 MB)
+          <input
+            type="file"
+            accept="video/mp4"
+            onChange={(e) => setVideo(e.target.files?.[0] ?? null)}
+            className="mt-1 block w-full text-sm text-dluxo-sand/80 file:mr-3 file:rounded-full file:border-0 file:bg-dluxo-bronze file:px-4 file:py-2 file:text-dluxo-charcoal"
+          />
+        </label>
+        <label className="block text-sm text-dluxo-sand/80">
+          Sobre o que é o vídeo (o agente não assiste, usa isto)
+          <input
+            value={contextoVideo}
+            onChange={(e) => setContextoVideo(e.target.value)}
+            maxLength={500}
+            placeholder="Ex.: montagem do closet em lâmina natural no Caminho das Árvores"
+            className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-dluxo-sand"
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={progresso !== null}
+          className="rounded-full bg-dluxo-bronze px-5 py-2.5 text-sm font-semibold text-dluxo-charcoal disabled:opacity-50"
+        >
+          {progresso !== null ? `Enviando ${progresso}%...` : "Enviar Reel"}
+        </button>
+      </form>
+
       {erro ? <p className="mt-3 text-sm text-red-300">{erro}</p> : null}
 
       <p className="mt-3 text-xs text-dluxo-sand/50">
-        Grade: segunda, quarta e sexta às 19h. Cada post sai no Instagram e se repete na Página do Facebook. A
+        Reels: no Instagram até 15 minutos; no Facebook o Reel aceita até 90 segundos. Grade: segunda, quarta e sexta às 19h. Cada post sai no Instagram e se repete na Página do Facebook. A
         publicação automática ainda está desligada: o agendamento só organiza a fila, nada vai ao ar sozinho. Use
         &quot;Simular publicação&quot; para ver exatamente o que seria enviado.
       </p>
@@ -186,7 +239,16 @@ export function FilaFotosInstagram({ posts }: { posts: PostFila[] }) {
             return (
               <article key={p.id} className="grid gap-4 rounded-xl border border-white/10 p-4 md:grid-cols-[260px_1fr]">
                 <div className="grid grid-cols-3 gap-1 content-start">
-                  {p.mediaPaths.map((c, i) => (
+                  {p.mediaPaths.map((c, i) =>
+                    c.endsWith(".mp4") ? (
+                      <video
+                        key={c}
+                        src={`/api/midia/${c}`}
+                        controls
+                        preload="metadata"
+                        className="col-span-3 w-full rounded-md aspect-[9/16] bg-black object-contain"
+                      />
+                    ) : (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       key={c}
@@ -194,13 +256,18 @@ export function FilaFotosInstagram({ posts }: { posts: PostFila[] }) {
                       alt={`Foto ${i + 1}`}
                       className={`${i === 0 ? "col-span-3" : ""} w-full rounded-md object-cover aspect-[4/5]`}
                     />
-                  ))}
+                    )
+                  )}
                 </div>
                 <div className="flex flex-col gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={`rounded-full border px-3 py-0.5 text-xs ${status.cor}`}>{status.texto}</span>
                     <span className="text-xs text-dluxo-sand/50">
-                      {p.format === "CARROSSEL" ? `Carrossel · ${p.mediaPaths.length} fotos` : "Foto única"}
+                      {p.format === "REEL"
+                        ? "Reel (vídeo)"
+                        : p.format === "CARROSSEL"
+                          ? `Carrossel · ${p.mediaPaths.length} fotos`
+                          : "Foto única"}
                     </span>
                     {p.status === "SCHEDULED" && p.scheduledFor ? (
                       <span className="text-xs text-emerald-300/80">{dataLegivel(p.scheduledFor)}</span>
