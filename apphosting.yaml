@@ -48,6 +48,21 @@ env:
     availability:
       - RUNTIME
 
-  # Publicação real na Meta continua desligada até a Fase 2
+  # Meta (Instagram/Facebook): token do usuário do sistema "dluxo-site"
+  # no Secret Manager. Hoje o site só LÊ a conta; publicar continua desligado.
+  - variable: META_INSTAGRAM_ACCESS_TOKEN
+    secret: dluxo-meta-access-token
+    availability:
+      - RUNTIME
+  - variable: META_INSTAGRAM_ACCOUNT_ID
+    value: "17841405409458009"
+    availability:
+      - RUNTIME
+  - variable: META_PAGE_ID
+    value: "1904744146434322"
+    availability:
+      - RUNTIME
+
+  # Publicação real na Meta continua desligada até o Léo liberar
   - variable: ENABLE_META_LIVE_API
     value: "false"
