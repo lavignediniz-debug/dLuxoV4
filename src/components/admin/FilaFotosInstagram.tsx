@@ -1,0 +1,238 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+export interface PostFila {
+  id: string;
+  title: string;
+  caption: string;
+  format: string;
+  status: string;
+  scheduledFor: string | null;
+  mediaPaths: string[];
+}
+
+const ROTULO_STATUS: Record<string, { texto: string; cor: string }> = {
+  AWAITING_LEO_WHATSAPP: { texto: "Esperando sua revisão", cor: "text-amber-300 border-amber-400/40" },
+  SCHEDULED: { texto: "Aprovado e agendado", cor: "text-emerald-300 border-emerald-400/40" },
+  PUBLISHED: { texto: "Publicado", cor: "text-sky-300 border-sky-400/40" },
+};
+
+/** Converte uma data UTC para o valor do campo datetime-local no horário da Bahia (UTC-3). */
+function paraCampoBahia(iso: string | null) {
+  if (!iso) return "";
+  const d = new Date(new Date(iso).getTime() - 3 * 3600_000);
+  return d.toISOString().slice(0, 16);
+}
+
+function doCampoBahia(valor: string) {
+  return new Date(`${valor}:00-03:00`).toISOString();
+}
+
+function dataLegivel(iso: string | null) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString("pt-BR", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "America/Bahia",
+  });
+}
+
+export function FilaFotosInstagram({ posts }: { posts: PostFila[] }) {
+  const router = useRouter();
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState("");
+  const [contexto, setContexto] = useState("");
+  const [arquivos, setArquivos] = useState<FileList | null>(null);
+  const [legendas, setLegendas] = useState<Record<string, string>>({});
+  const [datas, setDatas] = useState<Record<string, string>>({});
+  const [ocupado, setOcupado] = useState<string>("");
+
+  async function enviarFotos(e: React.FormEvent) {
+    e.preventDefault();
+    if (!arquivos || arquivos.length === 0) {
+      setErro("Escolha pelo menos 1 foto.");
+      return;
+    }
+    setEnviando(true);
+    setErro("");
+    try {
+      const form = new FormData();
+      Array.from(arquivos).forEach((f) => form.append("fotos", f));
+      form.append("contexto", contexto);
+      const res = await fetch("/api/admin/instagram/fotos", { method: "POST", body: form });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error);
+      setContexto("");
+      setArquivos(null);
+      (e.target as HTMLFormElement).reset();
+      router.refresh();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Falha ao enviar.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function acao(postId: string, action: string, extra: Record<string, string> = {}) {
+    setOcupado(postId + action);
+    setErro("");
+    try {
+      const res = await fetch("/api/admin/instagram/fotos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, postId, ...extra }),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error);
+      router.refresh();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Falha na ação.");
+    } finally {
+      setOcupado("");
+    }
+  }
+
+  return (
+    <section className="mb-10 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+      <p className="text-[10px] uppercase tracking-[0.24em] text-dluxo-bronze font-bold">
+        Fila de fotos · você sobe, o agente escreve, você aprova
+      </p>
+      <h2 className="font-serif text-2xl text-dluxo-sand mt-1">Novo post a partir das suas fotos</h2>
+
+      <form onSubmit={enviarFotos} className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_auto] items-end">
+        <label className="block text-sm text-dluxo-sand/80">
+          Fotos do mesmo post (até 6; mais de 1 vira carrossel)
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+            multiple
+            onChange={(e) => setArquivos(e.target.files)}
+            className="mt-1 block w-full text-sm text-dluxo-sand/80 file:mr-3 file:rounded-full file:border-0 file:bg-dluxo-bronze file:px-4 file:py-2 file:text-dluxo-charcoal"
+          />
+        </label>
+        <label className="block text-sm text-dluxo-sand/80">
+          Contexto para o agente (opcional)
+          <input
+            value={contexto}
+            onChange={(e) => setContexto(e.target.value)}
+            maxLength={500}
+            placeholder="Ex.: cozinha em laca azul no Horto, entregue semana passada"
+            className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-dluxo-sand"
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={enviando}
+          className="rounded-full bg-dluxo-bronze px-5 py-2.5 text-sm font-semibold text-dluxo-charcoal disabled:opacity-50"
+        >
+          {enviando ? "Escrevendo legenda..." : "Enviar e gerar legenda"}
+        </button>
+      </form>
+
+      {erro ? <p className="mt-3 text-sm text-red-300">{erro}</p> : null}
+
+      <p className="mt-3 text-xs text-dluxo-sand/50">
+        Grade: segunda, quarta e sexta às 19h. A publicação automática ainda está desligada: o agendamento só
+        organiza a fila, nada vai ao ar sozinho.
+      </p>
+
+      {posts.length === 0 ? (
+        <p className="mt-6 text-sm text-dluxo-sand/60">Nenhuma foto na fila ainda.</p>
+      ) : (
+        <div className="mt-6 grid gap-6">
+          {posts.map((p) => {
+            const status = ROTULO_STATUS[p.status] ?? { texto: p.status, cor: "text-dluxo-sand/70 border-white/20" };
+            const legenda = legendas[p.id] ?? p.caption;
+            const data = datas[p.id] ?? paraCampoBahia(p.scheduledFor);
+            const alterada = legenda !== p.caption;
+            return (
+              <article key={p.id} className="grid gap-4 rounded-xl border border-white/10 p-4 md:grid-cols-[260px_1fr]">
+                <div className="grid grid-cols-3 gap-1 content-start">
+                  {p.mediaPaths.map((c, i) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={c}
+                      src={`/api/midia/${c}`}
+                      alt={`Foto ${i + 1}`}
+                      className={`${i === 0 ? "col-span-3" : ""} w-full rounded-md object-cover aspect-[4/5]`}
+                    />
+                  ))}
+                </div>
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`rounded-full border px-3 py-0.5 text-xs ${status.cor}`}>{status.texto}</span>
+                    <span className="text-xs text-dluxo-sand/50">
+                      {p.format === "CARROSSEL" ? `Carrossel · ${p.mediaPaths.length} fotos` : "Foto única"}
+                    </span>
+                    {p.status === "SCHEDULED" && p.scheduledFor ? (
+                      <span className="text-xs text-emerald-300/80">{dataLegivel(p.scheduledFor)}</span>
+                    ) : null}
+                  </div>
+                  <textarea
+                    value={legenda}
+                    onChange={(e) => setLegendas({ ...legendas, [p.id]: e.target.value })}
+                    rows={9}
+                    maxLength={2200}
+                    className="w-full rounded-lg border border-white/10 bg-black/20 p-3 text-sm leading-relaxed text-dluxo-sand"
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={!alterada || Boolean(ocupado)}
+                      onClick={() => acao(p.id, "SALVAR_LEGENDA", { legenda })}
+                      className="rounded-full border border-white/20 px-4 py-2 text-sm text-dluxo-sand disabled:opacity-40"
+                    >
+                      Salvar legenda
+                    </button>
+                    <input
+                      type="datetime-local"
+                      value={data}
+                      onChange={(e) => setDatas({ ...datas, [p.id]: e.target.value })}
+                      className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-dluxo-sand"
+                    />
+                    <button
+                      type="button"
+                      disabled={alterada || !data || Boolean(ocupado)}
+                      title={alterada ? "Salve a legenda antes de aprovar" : undefined}
+                      onClick={() => acao(p.id, "APROVAR_E_AGENDAR", { quando: doCampoBahia(data) })}
+                      className="rounded-full bg-emerald-500/90 px-4 py-2 text-sm font-semibold text-black disabled:opacity-40"
+                    >
+                      {p.status === "SCHEDULED" ? "Remarcar" : "Aprovar e agendar"}
+                    </button>
+                    {p.status === "SCHEDULED" ? (
+                      <button
+                        type="button"
+                        disabled={Boolean(ocupado)}
+                        onClick={() => acao(p.id, "VOLTAR_PARA_REVISAO")}
+                        className="rounded-full border border-white/20 px-4 py-2 text-sm text-dluxo-sand disabled:opacity-40"
+                      >
+                        Tirar da agenda
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      disabled={Boolean(ocupado)}
+                      onClick={() => {
+                        if (window.confirm("Excluir este post e as fotos dele? Não dá para desfazer.")) {
+                          acao(p.id, "EXCLUIR");
+                        }
+                      }}
+                      className="ml-auto rounded-full px-4 py-2 text-sm text-red-300/80 hover:text-red-300 disabled:opacity-40"
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
