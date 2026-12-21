@@ -68,3 +68,21 @@ describe("publicador Meta (Instagram + Facebook)", () => {
     expect(JSON.stringify(r)).not.toContain("TOKEN-SECRETO");
   });
 });
+
+import { lerRoteiroSalvo, roteiroModelo, salvarRoteiro } from "@/lib/ai/roteiro-reels";
+
+describe("roteirista de Reels", () => {
+  it("cenas cabem no limite de 8 s do Flow e fecham com o orçamento grátis", () => {
+    const r = roteiroModelo("", "AVATAR_VANESSA");
+    expect(r.cenas.every((c) => c.duracaoSegundos <= 8)).toBe(true);
+    expect(r.cenas.at(-1)?.fala).toMatch(/grátis/);
+    expect(r.cenas[0].promptFlow).toMatch(/9:16/);
+    expect(r.legenda).toMatch(/criado com IA/);
+  });
+
+  it("salva e lê o roteiro do banco sem perder nada", () => {
+    const r = roteiroModelo("Closet em lâmina natural", "OBRA_SEM_PESSOA");
+    expect(lerRoteiroSalvo(salvarRoteiro(r))).toEqual(r);
+    expect(lerRoteiroSalvo("briefing comum")).toBeNull();
+  });
+});
