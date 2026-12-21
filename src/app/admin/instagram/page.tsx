@@ -5,6 +5,8 @@ import { InstagramAgentsStudio } from "@/components/admin/InstagramAgentsStudio"
 import { InstagramContaReal } from "@/components/admin/InstagramContaReal";
 import { lerContaInstagram } from "@/lib/instagram-conta";
 import { FilaFotosInstagram } from "@/components/admin/FilaFotosInstagram";
+import { RoteirosReels } from "@/components/admin/RoteirosReels";
+import { lerRoteiroSalvo } from "@/lib/ai/roteiro-reels";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,13 @@ export default async function AdminInstagramPage() {
       mediaPaths: p.mediaPaths,
     }));
 
+  const roteiros = posts.flatMap((p) => {
+    const roteiro = lerRoteiroSalvo(p.visualBriefing);
+    return roteiro
+      ? [{ id: p.id, criadoEm: p.createdAt.toISOString(), temVideo: p.mediaPaths.length > 0, roteiro }]
+      : [];
+  });
+
   const blueprint = getInstagramProfileBlueprintSignature(
     config?.instagramHandle || "@dluxomoveisplanejados"
   );
@@ -40,7 +49,11 @@ export default async function AdminInstagramPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <InstagramContaReal resultado={contaReal} />
         <FilaFotosInstagram posts={fila} />
-        <InstagramAgentsStudio blueprint={blueprint} initialPosts={posts} />
+        <RoteirosReels roteiros={roteiros} />
+        <InstagramAgentsStudio
+          blueprint={blueprint}
+          initialPosts={posts.filter((p) => !lerRoteiroSalvo(p.visualBriefing))}
+        />
       </div>
     </div>
   );
