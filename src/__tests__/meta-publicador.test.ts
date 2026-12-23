@@ -86,3 +86,16 @@ describe("roteirista de Reels", () => {
     expect(lerRoteiroSalvo("briefing comum")).toBeNull();
   });
 });
+
+import { jaSimulado, notaSimulacao } from "@/lib/agendador";
+
+describe("agendador simulado", () => {
+  it("marca a simulação por horário para não repetir na próxima rodada", () => {
+    const quando = new Date("2026-12-23T22:00:00.000Z");
+    const nota = notaSimulacao(quando, 4);
+    expect(nota).toMatch(/19:00/);
+    expect(jaSimulado(nota, quando)).toBe(true);
+    expect(jaSimulado(nota, new Date("2026-12-25T22:00:00.000Z"))).toBe(false);
+    expect(jaSimulado(null, quando)).toBe(false);
+  });
+});

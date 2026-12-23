@@ -18,6 +18,7 @@ export interface PostFila {
   status: string;
   scheduledFor: string | null;
   mediaPaths: string[];
+  nota?: string | null;
 }
 
 const ROTULO_STATUS: Record<string, { texto: string; cor: string }> = {
@@ -61,6 +62,7 @@ export function FilaFotosInstagram({ posts }: { posts: PostFila[] }) {
   const [video, setVideo] = useState<File | null>(null);
   const [contextoVideo, setContextoVideo] = useState("");
   const [progresso, setProgresso] = useState<number | null>(null);
+  const [agendador, setAgendador] = useState<{ modo: string; itens: { titulo: string; resultado: string; detalhe: string }[] } | null>(null);
   const [simulacoes, setSimulacoes] = useState<Record<string, PassoSimulado[]>>({});
 
   async function enviarFotos(e: React.FormEvent) {
@@ -125,6 +127,22 @@ export function FilaFotosInstagram({ posts }: { posts: PostFila[] }) {
       setErro(err instanceof Error ? err.message : "Falha ao enviar o vídeo.");
     } finally {
       setProgresso(null);
+    }
+  }
+
+  async function rodarAgendadorAgora() {
+    setOcupado("AGENDADOR");
+    setErro("");
+    try {
+      const res = await fetch("/api/admin/instagram/agendador", { method: "POST" });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error);
+      setAgendador({ modo: data.modo, itens: data.itens });
+      router.refresh();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Falha no agendador.");
+    } finally {
+      setOcupado("");
     }
   }
 
@@ -227,6 +245,27 @@ export function FilaFotosInstagram({ posts }: { posts: PostFila[] }) {
         &quot;Simular publicação&quot; para ver exatamente o que seria enviado.
       </p>
 
+      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-white/10 bg-black/10 p-3">
+        <span className="text-sm text-dluxo-sand/80">
+          Agendador: roda sozinho a cada 5 minutos e publica o que já chegou na hora. Hoje está em modo simulado.
+        </span>
+        <button
+          type="button"
+          disabled={Boolean(ocupado)}
+          onClick={rodarAgendadorAgora}
+          className="ml-auto rounded-full border border-sky-400/40 px-4 py-2 text-sm text-sky-200 disabled:opacity-40"
+        >
+          {ocupado === "AGENDADOR" ? "Rodando..." : "Rodar o agendador agora"}
+        </button>
+        {agendador ? (
+          <p className="w-full text-xs text-dluxo-sand/70">
+            {agendador.itens.length === 0
+              ? "Nenhum post aprovado com horário vencido. Agende um para daqui a 11 minutos e rode de novo depois."
+              : agendador.itens.map((i) => `${i.titulo}: ${i.resultado === "SIMULADO" ? "simulado" : i.resultado === "PUBLICADO" ? "publicado" : "falhou"}`).join(" · ")}
+          </p>
+        ) : null}
+      </div>
+
       {posts.length === 0 ? (
         <p className="mt-6 text-sm text-dluxo-sand/60">Nenhuma foto na fila ainda.</p>
       ) : (
@@ -273,6 +312,17 @@ export function FilaFotosInstagram({ posts }: { posts: PostFila[] }) {
                       <span className="text-xs text-emerald-300/80">{dataLegivel(p.scheduledFor)}</span>
                     ) : null}
                   </div>
+                  {p.nota ? (
+                    <p
+                      className={`rounded-lg border px-3 py-2 text-xs ${
+                        p.nota.startsWith("[SIMULADO ")
+                          ? "border-sky-400/30 text-sky-200"
+                          : "border-red-400/30 text-red-200"
+                      }`}
+                    >
+                      {p.nota.replace(/^\[SIMULADO [^\]]+\]\s*/, "Simulação do agendador: ")}
+                    </p>
+                  ) : null}
                   <textarea
                     value={legenda}
                     onChange={(e) => setLegendas({ ...legendas, [p.id]: e.target.value })}
