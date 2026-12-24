@@ -1,19 +1,14 @@
 import type { StaticImageData } from "next/image";
 import aparador from "@/fotos/aparador.jpg";
 import cabeceira from "@/fotos/cabeceira.jpg";
-import cava from "@/fotos/cava.jpg";
 import closet from "@/fotos/closet.jpg";
 import cozinhaAzul from "@/fotos/cozinhaazul.jpg";
 import escritorio from "@/fotos/escritorio.jpg";
 import estante from "@/fotos/estante.jpg";
-import ferragem from "@/fotos/ferragem.jpg";
-import gavetas from "@/fotos/gavetas.jpg";
 import gourmet from "@/fotos/gourmet.jpg";
 import jantarAzul from "@/fotos/jantarazul.jpg";
 import living from "@/fotos/living.jpg";
 import lounge from "@/fotos/lounge.jpg";
-import metalon from "@/fotos/metalon.jpg";
-import painel from "@/fotos/painel.jpg";
 import painelTv from "@/fotos/paineltv.jpg";
 import quarto from "@/fotos/quarto.jpg";
 import recepcao from "@/fotos/recepcao.jpg";
@@ -25,7 +20,7 @@ import varanda from "@/fotos/varanda.jpg";
 
 // Crédito da fotógrafa, mostrado em cima de cada foto dela. Foto de outra
 // origem entra com outro crédito, ou com null.
-const GABRIELA = "Foto: Gabriela Daltro";
+export const GABRIELA = "Foto: Gabriela Daltro";
 
 export interface Obra {
   foto: StaticImageData;
@@ -36,7 +31,7 @@ export interface Obra {
 
 // Obras aparecem sem o nome de quem assina o projeto nem do cliente: só com
 // autorização prévia (decisão do Léo, 23/12/2026).
-const obra = (
+export const obra = (
   foto: StaticImageData,
   titulo: string,
   detalhe: string,
@@ -67,7 +62,7 @@ export const GALERIA: Obra[][] = [
   [
     obra(quarto, "Quarto com estudo", "Escrivaninha com gaveteiro e prateleiras"),
     obra(varanda, "Varanda gourmet", "Bancada com pia e armário aéreo"),
-    obra(torreAzul, "Torre de cozinha", "Forno, nichos e porta alta"),
+    obra(torreAzul, "Torre de cozinha", "Em MDF azul, com forno, nichos e porta alta"),
   ],
 ];
 
@@ -83,16 +78,6 @@ export const OBRAS: Obra[] = [
   obra(sala, "Sala compacta", "Painel com frisos, prateleira e rack suspenso"),
   obra(estante, "Estante iluminada", "Prateleiras com luz embutida"),
   obra(closet, "Armário da suíte", "Portas de correr e nicho para TV"),
-];
-
-/** Pontos clicáveis do desenho técnico; x e y em % do desenho. */
-export const CATEGORIAS = [
-  { ...obra(gavetas, "Usinagens especiais", "Puxadores cavados na própria porta, frisos e ripados, cortados em máquina CNC."), x: 19, y: 26 },
-  { ...obra(ferragem, "Ferragens", "Puxadores de metal, corrediças e dobradiças com amortecimento, como as da Blum. A gaveta abre inteira e fecha sem bater."), x: 65.7, y: 60.5 },
-  { ...obra(painel, "Especiais", "Painéis em relevo, portas que somem na parede e peças que não existem em catálogo."), x: 84.1, y: 48 },
-  { ...obra(cava, "Orgânicos e curvas", "Puxadores que ondulam, painéis e nichos em curva, seguindo o desenho do projeto."), x: 26.4, y: 25 },
-  { ...obra(metalon, "Metalon", "Estrutura fina de aço combinada com a madeira, para estantes e nichos leves."), x: 68, y: 22.3 },
-  { ...obra(torreAzul, "Laca", "A cor que você escolher, com acabamento liso e uniforme."), x: 29, y: 71 },
 ];
 
 export const VISITA = obra(reuniao, "Sala de reunião", "Mesa, paredes e forro em madeira");

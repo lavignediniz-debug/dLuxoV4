@@ -26,7 +26,7 @@ const ACEITAS = [
   },
   {
     nome: "Vista da marcenaria",
-    texto: "Os móveis de frente, com largura e altura de cada um.",
+    texto: "Os móveis de frente, com largura, altura e o acabamento de cada um.",
     desenho: (
       <>
         <path d="M34 178H286" strokeWidth="3" />

@@ -7,6 +7,7 @@ import { ComoEFeito } from "@/components/novo/ComoEFeito";
 import { Filme } from "@/components/novo/Filme";
 import { EMAIL, INSTAGRAM, WHATSAPP_EXIBICAO, linkWhatsApp } from "@/components/novo/contato";
 import { Credito } from "@/components/novo/Credito";
+import { EXEMPLOS } from "@/components/novo/exemplos";
 import { GALERIA, VISITA } from "@/components/novo/fotos";
 import s from "@/components/novo/casa.module.css";
 
@@ -14,7 +15,7 @@ const MARCAR = "Olá! Vim pelo site da dLuxo e quero marcar uma conversa sobre u
 
 const PASSOS = [
   ["Diga onde é a obra", "Pelo CEP. Atendemos Salvador, Lauro de Freitas e o Litoral Norte."],
-  ["Escolha um ambiente", "Envie a planta cotada, com o detalhamento da marcenaria, em PDF ou imagem."],
+  ["Escolha um ambiente", "Envie a planta cotada, com os móveis detalhados e os acabamentos, em PDF ou imagem."],
   [
     "Veja as faixas de preço",
     "Na hora, na tela, com os materiais indicados. Fica salvo para você voltar.",
@@ -62,9 +63,9 @@ export default function Inicio() {
       <section id="feito" className={s.feito}>
         <div className={s.cabeca}>
           <h2>Abra e veja como é feito.</h2>
-          <p>O que faz um móvel durar em Salvador quase nunca aparece na foto. Toque nos pontos do desenho.</p>
+          <p>Toque nas marcações para ver cada móvel de perto. Tudo nas fotos foi feito por nós.</p>
         </div>
-        <ComoEFeito />
+        <ComoEFeito paginas={EXEMPLOS.map(({ slug, titulo }) => ({ slug, titulo }))} />
       </section>
 
       <section id="obras" className={s.obras}>

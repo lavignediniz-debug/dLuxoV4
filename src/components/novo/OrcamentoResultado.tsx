@@ -127,6 +127,9 @@ export function OrcamentoResultado({
   const destaque = faixasTotais.find((f) => f.highlightDluxo);
   const areaTotal = rooms.reduce((s, r) => s + (r.equivalentAreaM2 || 0), 0);
   const ativo = aba > 0 ? rooms[aba - 1] : null;
+  const foraDoPreco = rooms.reduce((s, { report: { scopeIdentified: e } }) => {
+    return s + (e?.withoutDimensions?.length ?? 0) + (e?.unmatchedNotes?.length ?? 0);
+  }, 0);
   const primeiroNome = clientName.split(" ")[0];
 
   const whatsUrl = `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(
@@ -161,6 +164,13 @@ export function OrcamentoResultado({
             equivalentes de marcenaria. Abaixo, as outras faixas do mercado de Salvador para comparar.
           </div>
         </div>
+      )}
+
+      {foraDoPreco > 0 && (
+        <p className="mt-8 max-w-3xl text-lg">
+          {foraDoPreco === 1 ? "1 item do projeto ficou" : `${foraDoPreco} itens do projeto ficaram`} fora deste
+          preço, então o valor final deve ser maior. A lista está em {rooms[0].roomName}.
+        </p>
       )}
 
       {avisos.length > 0 && (
@@ -270,6 +280,12 @@ export function OrcamentoResultado({
                   {ativo.report.scopeIdentified.withoutDimensions.join("; ")}.
                 </p>
               ) : null}
+              {ativo.report.scopeIdentified.unmatchedNotes?.length ? (
+                <p className="mt-3 text-base">
+                  Está no projeto, mas não entrou no preço:{" "}
+                  {ativo.report.scopeIdentified.unmatchedNotes.join("; ")}.
+                </p>
+              ) : null}
             </section>
           ) : null}
 
@@ -294,17 +310,6 @@ export function OrcamentoResultado({
               <h3 className="mt-3 text-3xl" style={titulo}>
                 {ativo.report.moistureAndCoastProtection.recommendedTier}
               </h3>
-              <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
-                {ativo.report.moistureAndCoastProtection.technicalComparison?.map((s, i) => (
-                  <div key={i} className="border-t border-white/20 pt-4">
-                    <div className="text-xl" style={titulo}>
-                      {s.substrate}
-                    </div>
-                    <div className="mt-1 text-base text-white/70">{s.indication}</div>
-                    <p className="mt-3 text-base leading-relaxed text-white/75">{s.benefit}</p>
-                  </div>
-                ))}
-              </div>
               {ativo.report.moistureAndCoastProtection.worksiteAlerts?.length ? (
                 <ul className="mt-10 space-y-2 border-t border-white/15 pt-6 text-base text-white/70">
                   {ativo.report.moistureAndCoastProtection.worksiteAlerts.map((w, i) => (
@@ -398,7 +403,8 @@ export function OrcamentoResultado({
         </div>
         <p className="mt-16 max-w-3xl text-base leading-relaxed text-[#5b5a5c]">
           Estimativa educativa baseada em médias de Salvador e região e numa leitura preliminar do projeto. Não é
-          proposta comercial: o valor final depende da medição na obra e da definição de acabamentos e ferragens.
+          proposta comercial: o valor final depende da medição na obra e da definição de ferragens. O preço
+          considera o acabamento escrito no projeto. Metalon, pedra e iluminação ficam à parte.
         </p>
       </section>
     </main>

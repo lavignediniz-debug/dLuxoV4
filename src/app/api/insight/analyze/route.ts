@@ -114,7 +114,7 @@ export async function POST(req: Request) {
     });
     if (aceitos.length === 0) {
       return NextResponse.json(
-        { ok: false, error: ["Envie a planta cotada com o detalhamento da marcenaria.", ...avisos].join(" ") },
+        { ok: false, error: ["Envie a planta cotada, com o detalhamento da marcenaria e os acabamentos.", ...avisos].join(" ") },
         { status: 400 }
       );
     }

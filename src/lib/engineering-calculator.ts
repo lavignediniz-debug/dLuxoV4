@@ -15,7 +15,8 @@ export type FinishCategory =
   | "BASICO_TX"
   | "UNICOLOR_PREMIUM"
   | "MADEIRADO"
-  | "ESPECIAL_LAMINA_LACA";
+  | "ESPECIAL_LAMINA_LACA"
+  | "LAMINA_NATURAL";
 
 export interface ExtractedModuleInput {
   name: string;
@@ -32,6 +33,11 @@ export interface ExtractedModuleInput {
   hasCurveCnc: boolean;
   hasMiter45: boolean;
   ledMeters: number;
+  /** Acabamento escrito no projeto para este móvel. Null se não houver. */
+  acabamento: FinishCategory | null;
+  temPortaDeVidro: boolean;
+  temPortaRipada: boolean;
+  temMetalon: boolean;
 }
 
 export interface PricingParametersInput {
@@ -95,12 +101,22 @@ const DENSITY_WEIGHTS: Record<ModuleTypology, number> = {
   CRISTALEIRA_VIDRO: 1.22,
 };
 
+// O preço por m² já é o de móvel em MDF, seja branco, liso ou madeirado.
 const FINISH_ADDITIVE: Record<FinishCategory, number> = {
-  BASICO_TX: 0.0,
-  UNICOLOR_PREMIUM: 0.08,
-  MADEIRADO: 0.13,
+  BASICO_TX: 0,
+  UNICOLOR_PREMIUM: 0,
+  MADEIRADO: 0,
   ESPECIAL_LAMINA_LACA: 0.25,
+  LAMINA_NATURAL: 0.6,
 };
+
+/** Peso do móvel no preço: a porta de vidro ou ripada encarece o armário comum. */
+function densidade(m: ExtractedModuleInput): number {
+  const base = DENSITY_WEIGHTS[m.typology] ?? 1.0;
+  const vidro = m.temPortaDeVidro ? Math.max(base, DENSITY_WEIGHTS.CRISTALEIRA_VIDRO) : base;
+  const ripado = DENSITY_WEIGHTS.PAINEL_RIPADO_USINADO - DENSITY_WEIGHTS.PAINEL_LISO;
+  return m.temPortaRipada && m.typology !== "PAINEL_RIPADO_USINADO" ? vidro + ripado : vidro;
+}
 
 function roundTo500(val: number): number {
   return Math.max(1500, Math.round(val / 500) * 500);
@@ -108,7 +124,6 @@ function roundTo500(val: number): number {
 
 export function calculateEnvironmentEngineering(
   modules: ExtractedModuleInput[],
-  finishCategory: FinishCategory,
   params: PricingParametersInput
 ): EngineeringCalculationResult {
   let frontalAreaM2 = 0;
@@ -122,16 +137,27 @@ export function calculateEnvironmentEngineering(
   let miter45Meters = 0;
   let curveCount = 0;
   let ledAlertMeters = 0;
-  let wetModuleArea = 0;
+  let acrescimos = 0;
+  const areaPorAcabamento = new Map<FinishCategory, number>();
 
   for (const m of modules) {
     const safeW = Math.min(Math.max(m.widthM, 0.25), 14.0);
     const safeH = Math.min(Math.max(m.heightM, 0.25), 6.5);
     const face = safeW * safeH;
-    const density = DENSITY_WEIGHTS[m.typology] ?? 1.0;
+    const equivalente = face * densidade(m);
 
     frontalAreaM2 += face;
-    equivalentAreaM2 += face * density;
+    equivalentAreaM2 += equivalente;
+    // O acréscimo vale só para o móvel que o pede, não para o ambiente inteiro.
+    acrescimos +=
+      equivalente *
+      ((m.acabamento ? FINISH_ADDITIVE[m.acabamento] : 0) +
+        (m.hasCurveCnc ? 0.14 : 0) +
+        (m.hasMiter45 ? 0.08 : 0) +
+        (m.ledMeters > 0 ? 0.05 : 0));
+    if (m.acabamento) {
+      areaPorAcabamento.set(m.acabamento, (areaPorAcabamento.get(m.acabamento) ?? 0) + face);
+    }
 
     if (
       m.typology === "PAINEL_LISO" ||
@@ -158,11 +184,16 @@ export function calculateEnvironmentEngineering(
     }
 
     totalDrawerPairs += Math.max(0, m.drawersCount);
-    if (m.isWetZone) wetModuleArea += face;
     if (m.hasMiter45) miter45Meters += (safeW + safeH) * 2;
     if (m.hasCurveCnc) curveCount += 1;
     ledAlertMeters += Math.max(0, m.ledMeters);
   }
+
+  const finishCategory =
+    [...areaPorAcabamento].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "UNICOLOR_PREMIUM";
+  const complexityFactor = Number(
+    (1 + (equivalentAreaM2 > 0 ? acrescimos / equivalentAreaM2 : 0)).toFixed(3)
+  );
 
   frontalAreaM2 = Number(frontalAreaM2.toFixed(2));
   equivalentAreaM2 = Number(Math.max(equivalentAreaM2, 1.8).toFixed(2));
@@ -171,7 +202,10 @@ export function calculateEnvironmentEngineering(
   const wasteMultiplier =
     curveCount > 0
       ? 1.25
-      : finishCategory === "MADEIRADO" || finishCategory === "ESPECIAL_LAMINA_LACA" || miter45Meters > 0
+      : finishCategory === "MADEIRADO" ||
+        finishCategory === "ESPECIAL_LAMINA_LACA" ||
+        finishCategory === "LAMINA_NATURAL" ||
+        miter45Meters > 0
       ? 1.2
       : 1.15;
 
@@ -193,28 +227,21 @@ export function calculateEnvironmentEngineering(
   const edgeMetersBase = Math.ceil((exactSheets18mm + framingSheets15mm) * 16.5 * 1.15);
   const cutMetersBase = Math.ceil((exactSheets18mm + exactSheets6mm + framingSheets15mm) * 18.0);
 
-  // Fator composto de complexidade
-  const wetRatio = frontalAreaM2 > 0 ? wetModuleArea / frontalAreaM2 : 0;
-  const specialAdd =
-    (curveCount > 0 ? 0.14 : 0) +
-    (miter45Meters > 0 ? 0.08 : 0) +
-    (ledAlertMeters > 0 ? 0.05 : 0);
-  const wetAdd = wetRatio * 0.09;
-
-  const complexityFactor = Number(
-    (1 + FINISH_ADDITIVE[finishCategory] + wetAdd + specialAdd).toFixed(3)
+  // Nota de 1 a 5: um ponto por tipo de detalhe que dá mais trabalho.
+  const complexityScore1to5 = Math.min(
+    5,
+    1 +
+      [
+        curveCount > 0,
+        miter45Meters > 0,
+        ledAlertMeters > 0,
+        modules.some((m) => m.temPortaDeVidro || m.typology === "CRISTALEIRA_VIDRO"),
+        modules.some((m) => m.temPortaRipada || m.typology === "PAINEL_RIPADO_USINADO"),
+        modules.some((m) => m.temMetalon),
+        modules.some((m) => m.typology === "PORTA_MIMETIZADA"),
+        modules.some((m) => m.acabamento === "ESPECIAL_LAMINA_LACA" || m.acabamento === "LAMINA_NATURAL"),
+      ].filter(Boolean).length
   );
-
-  const complexityScore1to5 =
-    complexityFactor >= 1.38
-      ? 5
-      : complexityFactor >= 1.26
-      ? 4
-      : complexityFactor >= 1.15
-      ? 3
-      : complexityFactor >= 1.06
-      ? 2
-      : 1;
 
   const spread = params.bandSpreadPct;
   const mult = params.regionalMultiplier || 1.0;
@@ -254,14 +281,14 @@ export function calculateEnvironmentEngineering(
       params.m2MarcenariaMedia,
       false,
       "Atendimento local honesto para armários retos, geralmente caixa 15mm e frentes 18mm.",
-      "Boa em módulos convencionais, mas encontra gargalo técnico em curvas CNC, meia-esquadria 45°, portas mimetizadas e substratos WFP."
+      "Boa em módulos convencionais, mas encontra gargalo técnico em curvas CNC, meia-esquadria 45° e portas mimetizadas."
     ),
     makeBand(
       "DLUXO_ALTO_PADRAO",
       "3. Marcenaria Alto Padrão Local (Perfil DLUXO)",
       params.m2DluxoAltoPadrao,
       true,
-      "Referência base 18mm integral + fundo 6mm, fitamento obrigatório nos 4 topos (ABS 1mm externo), ferragens superiores e opções WFP/Naval.",
+      "Referência base 18mm integral + fundo 6mm, fitamento obrigatório nos 4 topos (ABS 1mm externo) e ferragens superiores, em MDF, no acabamento do projeto.",
       "Ponto Ótimo em Salvador: 20% a 30% abaixo das grifes moduladas entregando 100% sob medida milimétrico sem réguas de improviso."
     ),
     makeBand(

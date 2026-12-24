@@ -21,7 +21,7 @@ import {
   LIMITE_TOTAL_MB,
   PAGINAS_POR_ORCAMENTO,
 } from "@/lib/orcamento-limites";
-import { ACABAMENTOS, AMBIENTES, lerModelo, type TipoAmbiente } from "@/lib/orcamento-modelo";
+import { AMBIENTES, lerModelo, type TipoAmbiente } from "@/lib/orcamento-modelo";
 import { reduzirImagem } from "@/lib/reduzir-imagem";
 
 interface Arquivo {
@@ -77,7 +77,6 @@ export default function OrcamentoEnviar() {
   const [desejos, setDesejos] = useState("");
   const [querAvaliacaoHumana, setQuerAvaliacaoHumana] = useState(false);
   const [tipo, setTipo] = useState<TipoAmbiente>("COZINHA_GOURMET");
-  const [acabamento, setAcabamento] = useState("");
 
   const [arquivos, setArquivos] = useState<Arquivo[]>([]);
   // Espelho síncrono: vários arquivos são anexados em sequência antes de a tela atualizar.
@@ -198,14 +197,14 @@ export default function OrcamentoEnviar() {
 
   const enviar = async () => {
     if (!usuario) return;
-    const projeto = { tipo, acabamento };
+    const projeto = { tipo };
     const preenchimento = lerModelo(projeto);
     if (!preenchimento.ok) {
       setError(preenchimento.erro);
       return;
     }
     if (arquivosRef.current.length === 0) {
-      setError("Envie a planta cotada com o detalhamento da marcenaria.");
+      setError("Envie a planta cotada, com o detalhamento da marcenaria e os acabamentos.");
       return;
     }
     setEnviando(true);
@@ -291,7 +290,7 @@ export default function OrcamentoEnviar() {
         {usuario?.name ? `${usuario.name.split(" ")[0]}, agora` : "Agora"} mostre o seu projeto.
       </h1>
       <p className="mt-8 max-w-xl text-lg leading-relaxed text-[#0e0e0f]/75">
-        Escolha um ambiente, o mais importante para você. Com a planta cotada e o detalhamento da marcenaria, a faixa de preço sai na hora.
+        Escolha um ambiente, o mais importante para você. Com a planta cotada, o detalhamento da marcenaria e os acabamentos, a faixa de preço sai na hora.
       </p>
 
       {/* SOBRE A OBRA */}
@@ -369,21 +368,7 @@ export default function OrcamentoEnviar() {
               ))}
             </select>
           </div>
-          <div>
-            <label htmlFor="acabamento" className={rotulo}>
-              Acabamento das portas
-            </label>
-            <select id="acabamento" value={acabamento} onChange={(e) => setAcabamento(e.target.value)} className={campo}>
-              <option value="">Escolha um</option>
-              {ACABAMENTOS.map(([id, nome]) => (
-                <option key={id} value={id}>
-                  {nome}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
-
       </section>
 
       {/* PLANTA */}
@@ -392,8 +377,9 @@ export default function OrcamentoEnviar() {
           A planta cotada
         </h2>
         <p className="mt-4 max-w-xl leading-relaxed text-[#0e0e0f]/75">
-          Calculamos só com medida escrita no projeto, sem adivinhar. Precisa ter a largura e a altura dos
-          móveis. Se não tiver, avisamos o que faltou e você não perde o orçamento do mês.
+          Calculamos só com o que está escrito no projeto, sem adivinhar. Precisa ter a largura, a altura e o
+          acabamento dos móveis, como “MDF branco” ou “MDF carvalho”. Se não tiver, avisamos o que faltou e você
+          não perde o orçamento do mês.
         </p>
         <ExemplosPlanta />
 

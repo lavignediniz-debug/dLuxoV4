@@ -14,7 +14,7 @@ const pedido: RoomAnalysisRequest = {
   roomName: "Cozinha",
   roomType: "COZINHA_GOURMET",
   constructionStage: "PRE_PINTURA",
-  modelo: { tipo: "COZINHA_GOURMET", acabamento: "MADEIRADO" },
+  modelo: { tipo: "COZINHA_GOURMET" },
   files: [{ fileName: "planta.pdf", mimeType: "application/pdf", base64Data: "AAAA" }],
   suppliers: [],
   pricingParams: {
@@ -50,6 +50,22 @@ describe("Leitura da planta pela IA", () => {
     ]);
   });
 
+  it("não sugere WFP, naval nem outro material que o projeto não pede", async () => {
+    generateContent.mockResolvedValue({ text: JSON.stringify(plantaAceita) });
+    const naval = {
+      category: "SUBSTRATO_NAVAL",
+      brand: "Placa WFP",
+      modelName: "Compensado Naval",
+      tier: "UPGRADE_PREMIUM",
+      technicalSummary: "",
+      applicationHint: "",
+    };
+    const r = await runDluxoInsightRoomAgent({ ...pedido, suppliers: [naval] });
+    if (!r.ok) throw new Error(r.motivo);
+    expect(JSON.stringify(r.report)).not.toMatch(/wfp|naval|ultra/i);
+    expect(r.report.scopeIdentified.includedItems[0].notes).toContain("MDF Branco TX");
+  });
+
   it("recusa ou falha em vez de estimar", async () => {
     generateContent.mockResolvedValueOnce({ text: JSON.stringify({ ...plantaAceita, situacao: "NAO_E_PLANTA" }) });
     expect(await runDluxoInsightRoomAgent(pedido)).toEqual({ ok: false, motivo: "NAO_E_PLANTA" });
@@ -76,7 +92,21 @@ describe("Conferência das cotas", () => {
     expect(r).toEqual({ ok: false, motivo: "SEM_DETALHAMENTO" });
   });
 
+  it("não orça projeto sem os acabamentos escritos", () => {
+    const semMaterial = planta.moveis.map((m) => ({ ...m, material: "" }));
+    expect(conferirPlanta({ ...planta, moveis: semMaterial })).toEqual({ ok: false, motivo: "SEM_ACABAMENTO" });
+  });
+
+  it("avisa o móvel que está no projeto e a IA não contou", () => {
+    const legendas = [...planta.legendas, { codigo: "L3", texto: "Cristaleira em MDF Carvalho" }];
+    expect(conferirPlanta({ ...planta, legendas })).toMatchObject({
+      ok: true,
+      semMovel: ["Cristaleira em MDF Carvalho"],
+    });
+  });
+
   it.each([
+    ["M", ".85", 0.85],
     ["M", "2,40", 2.4],
     ["CM", "240", 2.4],
     ["CM", "62,5", 0.625],
