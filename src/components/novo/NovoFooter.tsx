@@ -1,30 +1,15 @@
-import { INSTAGRAM, WHATSAPP_EXIBICAO, linkWhatsApp } from "./contato";
+import { CNPJ, ENDERECO } from "./contato";
+import { Logo } from "./Logo";
 
 export function NovoFooter() {
   return (
-    <footer className="border-t border-[#1E1E1C]/10">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-12 text-sm text-[#8A877F] sm:px-8 md:flex-row md:items-end md:justify-between">
-        <div>
-          <div className="text-3xl text-[#1E1E1C]" style={{ fontFamily: "var(--font-display)" }}>
-            dLuxo
-          </div>
-          <p className="mt-2">Marcenaria sob medida · Salvador e Litoral Norte da Bahia</p>
-        </div>
-        <div className="flex flex-col gap-1 md:items-end">
-          <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer" className="hover:text-[#1E1E1C]">
-            WhatsApp {WHATSAPP_EXIBICAO}
-          </a>
-          <a
-            href={`https://instagram.com/${INSTAGRAM}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-[#1E1E1C]"
-          >
-            @{INSTAGRAM}
-          </a>
-          <span>© {new Date().getFullYear()} dLuxo Móveis Planejados</span>
-        </div>
-      </div>
+    <footer className="bg-[#0e0e0f] px-[var(--margem)] pb-24 pt-[clamp(56px,7vw,110px)] text-white md:pb-9">
+      <Logo traco={7} className="w-full" />
+      <p className="mt-[clamp(40px,6vw,80px)] flex flex-wrap justify-between gap-x-8 gap-y-1 text-base text-[#c9c8ca]">
+        <span>dLuxo Móveis Planejados</span>
+        <span>CNPJ {CNPJ}</span>
+        <span>{ENDERECO[0]}, Salvador</span>
+      </p>
     </footer>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { avisoErro, botaoPrincipal, campo, rotulo, serif } from "@/components/novo/estilo";
+import { avisoErro, botaoPrincipal, campo, rotulo, titulo } from "@/components/novo/estilo";
 
 type CepResult = { allowed: boolean; message: string; city?: string; normalizedCep?: string };
 
@@ -100,15 +100,15 @@ export default function OrcamentoInicio() {
   return (
     <main className="mx-auto grid max-w-6xl grid-cols-1 gap-16 px-5 pt-16 pb-28 sm:px-8 sm:pt-24 md:grid-cols-[1fr_1.1fr]">
       <div>
-        <p className="text-xs uppercase tracking-[0.2em] text-[#8A877F]">Orçamento grátis · passo 1 de 2</p>
-        <h1 className="mt-6 text-5xl leading-[1.04] tracking-tight sm:text-6xl" style={serif}>
-          Vamos começar pela <em className="text-[#A0714F]">sua obra</em>.
+        <p className="text-base text-[#5b5a5c]">Orçamento grátis · passo 1 de 2</p>
+        <h1 className="mt-6 text-5xl leading-[1.04] sm:text-6xl" style={titulo}>
+          Vamos começar pela sua obra.
         </h1>
-        <p className="mt-8 max-w-md text-lg leading-relaxed text-[#1E1E1C]/75">
+        <p className="mt-8 max-w-md text-lg leading-relaxed text-[#0e0e0f]/75">
           Só precisamos saber onde é e como te devolver o resultado. No próximo passo você envia a
           planta ou o 3D.
         </p>
-        <ul className="mt-12 space-y-3 border-t border-[#1E1E1C]/10 pt-6 text-sm text-[#8A877F]">
+        <ul className="mt-12 space-y-3 border-t border-[#0e0e0f]/10 pt-6 text-base text-[#5b5a5c]">
           <li>Grátis e sem CPF.</li>
           <li>O resultado aparece na tela, sem ligação de vendedor.</li>
           <li>Um orçamento por mês para cada telefone.</li>
@@ -133,9 +133,9 @@ export default function OrcamentoInicio() {
             placeholder="00000-000"
             className={campo}
           />
-          {checandoCep && <p className="mt-2 text-sm text-[#8A877F]">Consultando…</p>}
+          {checandoCep && <p className="mt-2 text-base text-[#5b5a5c]">Consultando…</p>}
           {cepResult && (
-            <p className={`mt-2 text-sm ${cepResult.allowed ? "text-[#4F6B4A]" : "text-[#9B6A2E]"}`}>
+            <p className={`mt-2 text-base ${cepResult.allowed ? "text-[#0e0e0f]" : "text-[#a3271b]"}`}>
               {cepResult.message}
             </p>
           )}
@@ -184,14 +184,14 @@ export default function OrcamentoInicio() {
             placeholder="voce@email.com"
             className={campo}
           />
-          <p className="mt-2 text-xs text-[#8A877F]">Para você voltar ao seu orçamento quando quiser.</p>
+          <p className="mt-2 text-base text-[#5b5a5c]">Para você voltar ao seu orçamento quando quiser.</p>
         </div>
 
-        {error && <div className={avisoErro}>{error}</div>}
+        {error && <div role="alert" className={avisoErro}>{error}</div>}
 
         {sessaoExistente && (
-          <div className="space-y-4 bg-[#EFE9DF] p-6">
-            <p className="text-sm leading-relaxed">
+          <div className="space-y-4 bg-[#dddcdd] p-6">
+            <p className="text-base leading-relaxed">
               Este telefone já fez o orçamento deste mês
               {sessaoExistente.nextDate ? ` (o próximo libera em ${sessaoExistente.nextDate})` : ""}. O
               seu resultado continua salvo:
@@ -201,14 +201,13 @@ export default function OrcamentoInicio() {
               onClick={() => router.push(`/orcamento/${sessaoExistente.sessionId}`)}
               className={botaoPrincipal}
             >
-              Abrir meu orçamento <span aria-hidden>→</span>
+              Abrir meu orçamento
             </button>
           </div>
         )}
 
         <button type="submit" disabled={loading} className={`${botaoPrincipal} w-full sm:w-auto`}>
           {loading ? "Um instante…" : "Continuar para enviar o projeto"}
-          <span aria-hidden>→</span>
         </button>
       </form>
     </main>

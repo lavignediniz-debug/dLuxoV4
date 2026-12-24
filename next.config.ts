@@ -10,10 +10,10 @@ const REDIRECTS: Array<[string, string]> = [
   ["/insight/novo", "/orcamento/enviar"],
   ["/insight/painel/:sessionId", "/orcamento/:sessionId"],
   ["/agendar-reuniao", "/#contato"],
-  ["/parceiros", "/#sobre"],
+  ["/parceiros", "/#obras"],
   ["/showroom-virtual", "/projetos"],
   ["/linhas-exclusivas", "/projetos"],
-  ["/catalogo-tecnico", "/#materiais"],
+  ["/catalogo-tecnico", "/#feito"],
   ["/dicas-e-noticias", "/"],
 ];
 

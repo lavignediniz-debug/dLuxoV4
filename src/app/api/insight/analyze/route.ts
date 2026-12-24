@@ -5,21 +5,11 @@ import {
   checkCepCoverage,
   checkMonthlyQuotaEligibility,
 } from "@/lib/cep-guard";
-import { inspectUploadedBuffer } from "@/lib/upload-guard";
+import { emParalelo, separarEnvio, type AmbienteEnviado } from "@/lib/orcamento-envio";
 import { runDluxoInsightRoomAgent } from "@/lib/ai/dluxo-insight-agent";
 
-interface IncomingFile {
-  fileName: string;
-  mimeType: string;
-  base64Data: string;
-}
-
-interface IncomingRoom {
-  roomName: string;
-  roomType: string;
-  userAnchorMeters?: number;
-  files: IncomingFile[];
-}
+// Ambientes lidos pela IA ao mesmo tempo: mais rápido sem estourar a memória.
+const LEITURAS_SIMULTANEAS = 4;
 
 export async function POST(req: Request) {
   try {
@@ -35,6 +25,7 @@ export async function POST(req: Request) {
       referringArchitect,
       whatsappHumanEvalOptIn,
       rooms,
+      aceitarEstimativa,
     } = body as {
       userId: string;
       obraCep: string;
@@ -45,12 +36,13 @@ export async function POST(req: Request) {
       leadSourceChannel?: string;
       referringArchitect?: string;
       whatsappHumanEvalOptIn?: boolean;
-      rooms: IncomingRoom[];
+      rooms: AmbienteEnviado[];
+      aceitarEstimativa?: boolean;
     };
 
-    if (!Array.isArray(rooms) || rooms.length === 0 || rooms.length > 4) {
+    if (!Array.isArray(rooms) || rooms.length === 0) {
       return NextResponse.json(
-        { ok: false, error: "Envie entre 1 e 4 ambientes por diagnóstico." },
+        { ok: false, error: "Envie pelo menos um ambiente." },
         { status: 400 }
       );
     }
@@ -95,39 +87,14 @@ export async function POST(req: Request) {
       throw new Error("Configuração base de preços não encontrada.");
     }
 
-    // Validação determinística no servidor de peso e quantidade de páginas de cada arquivo
-    let totalPdfPagesAcrossRooms = 0;
-    for (const r of rooms) {
-      for (const f of r.files || []) {
-        const rawBytes = Uint8Array.from(Buffer.from(f.base64Data, "base64"));
-        const check = await inspectUploadedBuffer(
-          rawBytes,
-          f.mimeType,
-          f.fileName,
-          {
-            maxFileSizeMb: config.maxFileSizeMb,
-            maxPdfPagesPerRoom: config.maxPdfPagesPerRoom,
-            maxTotalPdfPages: config.maxTotalPdfPages,
-          }
-        );
-        if (!check.allowed) {
-          return NextResponse.json(
-            { ok: false, error: check.reason },
-            { status: 400 }
-          );
-        }
-        if (check.pageCount) {
-          totalPdfPagesAcrossRooms += check.pageCount;
-        }
-      }
-    }
-
-    if (totalPdfPagesAcrossRooms > config.maxTotalPdfPages) {
+    const { aceitos, avisos } = await separarEnvio(rooms, {
+      maxFileSizeMb: config.maxFileSizeMb,
+      maxPdfPagesPerRoom: config.maxPdfPagesPerRoom,
+      maxTotalPdfPages: config.maxTotalPdfPages,
+    });
+    if (aceitos.length === 0) {
       return NextResponse.json(
-        {
-          ok: false,
-          error: `O total de páginas de PDF (${totalPdfPagesAcrossRooms}) excede o limite máximo de ${config.maxTotalPdfPages} páginas por análise.`,
-        },
+        { ok: false, error: `Não conseguimos usar nenhum arquivo. ${avisos.join(" ")}` },
         { status: 400 }
       );
     }
@@ -139,27 +106,14 @@ export async function POST(req: Request) {
       where: { isActive: true },
     });
 
-    const analyzedRooms: Array<{
-      roomOrder: number;
-      roomType: string;
-      roomName: string;
-      uploadedFilesJson: Prisma.InputJsonValue;
-      userAnchorMeters: number | null;
-      scaleConfidence: number;
-      equivalentAreaM2: number;
-      complexityFactor: number;
-      interactiveReportJson: Prisma.InputJsonValue;
-      backstageCalcmeItemsJson: Prisma.InputJsonValue;
-    }> = [];
-    for (let idx = 0; idx < rooms.length; idx++) {
-      const room = rooms[idx];
-      const report = await runDluxoInsightRoomAgent({
-        roomName: room.roomName || `Ambiente ${idx + 1}`,
+    const reports = await emParalelo(aceitos, LEITURAS_SIMULTANEAS, (room) =>
+      runDluxoInsightRoomAgent({
+        roomName: room.roomName || `Ambiente ${room.indice + 1}`,
         roomType: room.roomType || "COZINHA_GOURMET",
         constructionStage: constructionStage || "PRE_PINTURA",
         clientNotes,
         userAnchorMeters: room.userAnchorMeters,
-        files: room.files || [],
+        files: room.files,
         suppliers,
         competitors,
         pricingParams: {
@@ -172,22 +126,29 @@ export async function POST(req: Request) {
           usefulSheetAreaM2: config.usefulSheetAreaM2,
           regionalMultiplier: cepCheck.regionalMultiplier,
         },
-      });
+      })
+    );
 
-      if (report.needsScaleAnchor) {
-        return NextResponse.json({
-          ok: false,
-          needsScaleAnchor: true,
-          roomIndex: idx,
-          anchorPromptQuestion: report.anchorPromptQuestion,
-        });
+    // Pergunta as medidas que faltam de uma vez só. Quem não souber segue com
+    // uma estimativa mais aberta, sinalizada no resultado.
+    if (!aceitarEstimativa) {
+      const anchors = reports.flatMap((report, i) =>
+        report.needsScaleAnchor
+          ? [{ roomIndex: aceitos[i].indice, question: report.anchorPromptQuestion }]
+          : []
+      );
+      if (anchors.length > 0) {
+        return NextResponse.json({ ok: false, needsScaleAnchor: true, anchors });
       }
+    }
 
-      analyzedRooms.push({
-        roomOrder: idx + 1,
-        roomType: room.roomType,
-        roomName: room.roomName,
-        uploadedFilesJson: (room.files || []).map((f) => ({
+    const analyzedRooms = aceitos.map((room, i) => {
+      const report = reports[i];
+      return {
+        roomOrder: i + 1,
+        roomType: room.roomType || "COZINHA_GOURMET",
+        roomName: room.roomName || `Ambiente ${room.indice + 1}`,
+        uploadedFilesJson: room.files.map((f) => ({
           fileName: f.fileName,
           mimeType: f.mimeType,
         })),
@@ -198,8 +159,8 @@ export async function POST(req: Request) {
         interactiveReportJson: report as unknown as Prisma.InputJsonValue,
         backstageCalcmeItemsJson: report.engineering
           .backstageCalcmeItems as unknown as Prisma.InputJsonValue,
-      });
-    }
+      };
+    });
 
     // Persistência transacional real no banco antes de retornar confirmação
     const session = await prisma.$transaction(async (tx) => {
@@ -236,6 +197,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: true,
       sessionId: session.id,
+      avisos,
     });
   } catch (err) {
     return NextResponse.json(

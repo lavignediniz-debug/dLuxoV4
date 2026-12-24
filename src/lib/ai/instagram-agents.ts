@@ -188,7 +188,7 @@ export function getInstagramProfileBlueprintSignature(
         coverConcept: "Monograma VI · Entrada para o DLUXO Insight",
         storiesSequence: [
           "Já possui projeto arquitetônico? Conheça o diagnóstico online DLUXO Insight",
-          "Toque no link da bio (/concierge) para analisar até 4 ambientes",
+          "Toque no link da bio (/concierge) e envie quantos ambientes quiser",
         ],
       },
     ],

@@ -1,34 +1,26 @@
 import Link from "next/link";
+import { Logo } from "./Logo";
 
 const LINKS = [
-  { href: "/#orcamento", label: "Como funciona" },
-  { href: "/#projetos", label: "Projetos" },
-  { href: "/#processo", label: "Processo" },
-  { href: "/#sobre", label: "Sobre" },
+  { href: "/#orcamento", label: "Orçamento" },
+  { href: "/#feito", label: "Como é feito" },
+  { href: "/projetos", label: "Obras" },
   { href: "/#contato", label: "Contato" },
 ];
 
 export function NovoHeader() {
   return (
-    <header className="sticky top-0 z-40 bg-[#F5F1EA]/90 backdrop-blur border-b border-[#1E1E1C]/10">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
-        <Link href="/" className="text-2xl tracking-tight" style={{ fontFamily: "var(--font-display)" }}>
-          dLuxo
-        </Link>
-        <nav className="hidden items-center gap-8 text-sm text-[#1E1E1C]/70 md:flex">
-          {LINKS.map((l) => (
-            <a key={l.href} href={l.href} className="transition hover:text-[#1E1E1C]">
-              {l.label}
-            </a>
-          ))}
-        </nav>
-        <a
-          href="/orcamento"
-          className="rounded-full bg-[#1E1E1C] px-4 py-2 text-sm text-[#F5F1EA] transition hover:bg-[#A0714F]"
-        >
-          Orçamento grátis
-        </a>
-      </div>
+    <header className="flex h-[84px] items-center justify-between gap-6 bg-[#a9a7a9] px-[var(--margem)]">
+      <Link href="/" aria-label="dLuxo, início">
+        <Logo traco={13} className="w-[158px] md:w-[clamp(158px,13vw,190px)]" />
+      </Link>
+      <nav aria-label="Principal" className="hidden gap-[clamp(16px,2.4vw,38px)] md:flex">
+        {LINKS.map((l) => (
+          <Link key={l.href} href={l.href} className="border-b border-transparent py-2.5 hover:border-current">
+            {l.label}
+          </Link>
+        ))}
+      </nav>
     </header>
   );
 }

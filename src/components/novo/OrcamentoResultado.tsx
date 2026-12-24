@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { InteractiveEnvironmentReport } from "@/lib/ai/dluxo-insight-agent";
-import { botaoPrincipal, serif } from "./estilo";
+import { botaoPrincipal, titulo } from "./estilo";
 import { WHATSAPP_NUMERO } from "./contato";
 
 interface AmbienteResultado {
@@ -29,33 +29,33 @@ const brl = (v: number) =>
 
 function ListaFaixas({ faixas }: { faixas: Faixa[] }) {
   return (
-    <ul className="divide-y divide-[#1E1E1C]/10 border-y border-[#1E1E1C]/10">
+    <ul className="divide-y divide-[#0e0e0f]/10 border-y border-[#0e0e0f]/10">
       {faixas.map((f) => (
         <li
           key={f.key}
           className={`grid grid-cols-1 gap-2 py-6 md:grid-cols-[1fr_auto] md:gap-10 ${
-            f.highlightDluxo ? "-mx-4 bg-[#EFE9DF] px-4" : ""
+            f.highlightDluxo ? "-mx-4 bg-[#dddcdd] px-4" : ""
           }`}
         >
           <div>
             <div className="flex flex-wrap items-baseline gap-3">
-              <span className="text-2xl" style={serif}>
+              <span className="text-2xl" style={titulo}>
                 {f.label}
               </span>
               {f.highlightDluxo && (
-                <span className="text-xs uppercase tracking-[0.14em] text-[#A0714F]">
+                <span className="text-base text-[#0e0e0f]">
                   melhor custo-benefício
                 </span>
               )}
             </div>
             {f.summaryIncluded && (
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#1E1E1C]/70">{f.summaryIncluded}</p>
+              <p className="mt-2 max-w-2xl text-base leading-relaxed text-[#0e0e0f]/70">{f.summaryIncluded}</p>
             )}
             {f.hiddenRiskOrAdvantage && (
-              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#8A877F]">{f.hiddenRiskOrAdvantage}</p>
+              <p className="mt-1 max-w-2xl text-base leading-relaxed text-[#5b5a5c]">{f.hiddenRiskOrAdvantage}</p>
             )}
           </div>
-          <div className="text-xl tabular-nums md:text-right" style={serif}>
+          <div className="text-xl tabular-nums md:text-right" style={titulo}>
             {brl(f.minBrl)} a {brl(f.maxBrl)}
           </div>
         </li>
@@ -64,14 +64,14 @@ function ListaFaixas({ faixas }: { faixas: Faixa[] }) {
   );
 }
 
-function Lista({ titulo, itens, tom = "" }: { titulo: string; itens?: string[]; tom?: string }) {
+function Lista({ nome, itens }: { nome: string; itens?: string[] }) {
   if (!itens?.length) return null;
   return (
-    <div className="border-t border-[#1E1E1C]/20 pt-5">
-      <h4 className={`text-xl ${tom}`} style={serif}>
-        {titulo}
+    <div className="border-t border-[#0e0e0f]/20 pt-5">
+      <h4 className="text-xl" style={titulo}>
+        {nome}
       </h4>
-      <ul className="mt-4 space-y-3 text-sm leading-relaxed text-[#1E1E1C]/75">
+      <ul className="mt-4 space-y-3 text-base leading-relaxed text-[#0e0e0f]/75">
         {itens.map((t, i) => (
           <li key={i}>{t}</li>
         ))}
@@ -93,6 +93,16 @@ export function OrcamentoResultado({
   const [marcados, setMarcados] = useState<Record<string, boolean>>({});
   const [optIn, setOptIn] = useState(initialWhatsappOptIn);
   const [salvando, setSalvando] = useState(false);
+  const [avisos, setAvisos] = useState<string[]>([]);
+
+  // Arquivos que ficaram de fora do envio, guardados pela tela anterior.
+  useEffect(() => {
+    try {
+      setAvisos(JSON.parse(sessionStorage.getItem(`dluxo_avisos_${sessionId}`) || "[]"));
+    } catch {
+      setAvisos([]);
+    }
+  }, [sessionId]);
 
   const alternarOptIn = async (v: boolean) => {
     setOptIn(v);
@@ -117,6 +127,7 @@ export function OrcamentoResultado({
   const destaque = faixasTotais.find((f) => f.highlightDluxo);
   const areaTotal = rooms.reduce((s, r) => s + (r.equivalentAreaM2 || 0), 0);
   const ativo = aba > 0 ? rooms[aba - 1] : null;
+  const semMedida = rooms.filter((r) => r.report.needsScaleAnchor).map((r) => r.roomName);
   const primeiroNome = clientName.split(" ")[0];
 
   const whatsUrl = `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(
@@ -128,40 +139,51 @@ export function OrcamentoResultado({
   return (
     <main className="mx-auto max-w-6xl px-5 pt-16 pb-28 sm:px-8 sm:pt-24">
       {/* ABERTURA */}
-      <p className="text-xs uppercase tracking-[0.2em] text-[#8A877F]">
+      <p className="text-base text-[#5b5a5c]">
         Seu orçamento · {[obraNeighborhood, obraCity].filter(Boolean).join(", ")}
         {architectName ? ` · projeto ${architectName}` : ""}
       </p>
-      <h1 className="mt-6 max-w-4xl text-5xl leading-[1.04] tracking-tight sm:text-6xl" style={serif}>
-        {primeiroNome}, aqui está o <em className="text-[#A0714F]">seu projeto em números</em>.
+      <h1 className="mt-6 max-w-4xl text-5xl leading-[1.04] sm:text-6xl" style={titulo}>
+        {primeiroNome}, aqui está o seu projeto em números.
       </h1>
 
       {destaque && (
-        <div className="mt-14 grid grid-cols-1 gap-8 border-y border-[#1E1E1C]/15 py-10 md:grid-cols-[1.4fr_1fr] md:items-end">
+        <div className="mt-14 grid grid-cols-1 gap-8 border-y border-[#0e0e0f]/15 py-10 md:grid-cols-[1.4fr_1fr] md:items-end">
           <div>
-            <div className="text-xs uppercase tracking-[0.14em] text-[#8A877F]">
+            <div className="text-base text-[#5b5a5c]">
               Faixa estimada · {destaque.label}
             </div>
-            <div className="mt-3 text-4xl tabular-nums tracking-tight sm:text-6xl" style={serif}>
-              {brl(destaque.minBrl)} <span className="text-[#8A877F]">a</span> {brl(destaque.maxBrl)}
+            <div className="mt-3 text-4xl tabular-nums sm:text-6xl" style={titulo}>
+              {brl(destaque.minBrl)} <span className="text-[#5b5a5c]">a</span> {brl(destaque.maxBrl)}
             </div>
           </div>
-          <div className="text-sm leading-relaxed text-[#1E1E1C]/70">
+          <div className="text-base leading-relaxed text-[#0e0e0f]/70">
             {rooms.length} ambiente{rooms.length > 1 ? "s" : ""} · cerca de {areaTotal.toFixed(1)} m²
             equivalentes de marcenaria. Abaixo, as outras faixas do mercado de Salvador para comparar.
           </div>
         </div>
       )}
 
+      {(semMedida.length > 0 || avisos.length > 0) && (
+        <ul className="mt-8 max-w-3xl space-y-2 text-base text-[#5b5a5c]">
+          {semMedida.length > 0 && (
+            <li>Sem medida confirmada em {semMedida.join(", ")}: ali os valores são menos precisos.</li>
+          )}
+          {avisos.map((a) => (
+            <li key={a}>{a}</li>
+          ))}
+        </ul>
+      )}
+
       {/* ABAS */}
-      <nav className="mt-14 flex flex-wrap gap-x-8 gap-y-3 border-b border-[#1E1E1C]/10 text-sm">
+      <nav className="mt-14 flex flex-wrap gap-x-8 gap-y-3 border-b border-[#0e0e0f]/10 text-base">
         {["Resumo", ...rooms.map((r) => r.roomName)].map((nome, i) => (
           <button
             key={i}
             type="button"
             onClick={() => setAba(i)}
             className={`-mb-px border-b-2 pb-3 transition ${
-              aba === i ? "border-[#1E1E1C] text-[#1E1E1C]" : "border-transparent text-[#8A877F] hover:text-[#1E1E1C]"
+              aba === i ? "border-[#0e0e0f] text-[#0e0e0f]" : "border-transparent text-[#5b5a5c] hover:text-[#0e0e0f]"
             }`}
           >
             {nome}
@@ -173,10 +195,10 @@ export function OrcamentoResultado({
       {aba === 0 && (
         <div className="mt-14 space-y-20">
           <section>
-            <h2 className="text-3xl tracking-tight sm:text-4xl" style={serif}>
+            <h2 className="text-3xl sm:text-4xl" style={titulo}>
               As 5 faixas do mercado de Salvador
             </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#8A877F]">
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#5b5a5c]">
               Soma de todos os ambientes. Clique em cada ambiente acima para ver os detalhes.
             </p>
             <div className="mt-8">
@@ -185,13 +207,13 @@ export function OrcamentoResultado({
           </section>
 
           {rooms[0]?.report.constructionStageAdvice && (
-            <section className="grid grid-cols-1 gap-8 bg-[#EFE9DF] p-8 sm:p-12 md:grid-cols-2">
-              <h2 className="text-3xl tracking-tight" style={serif}>
+            <section className="grid grid-cols-1 gap-8 bg-[#dddcdd] p-8 sm:p-12 md:grid-cols-2">
+              <h2 className="text-3xl" style={titulo}>
                 Qual a hora certa de fechar e medir?
               </h2>
-              <div className="space-y-4 text-sm leading-relaxed text-[#1E1E1C]/80">
+              <div className="space-y-4 text-base leading-relaxed text-[#0e0e0f]/80">
                 <p>{rooms[0].report.constructionStageAdvice.currentStageAssessment}</p>
-                <p className="text-[#8A877F]">{rooms[0].report.constructionStageAdvice.idealMomentRule}</p>
+                <p className="text-[#5b5a5c]">{rooms[0].report.constructionStageAdvice.idealMomentRule}</p>
               </div>
             </section>
           )}
@@ -203,21 +225,21 @@ export function OrcamentoResultado({
         <div className="mt-14 space-y-20">
           <section className="grid grid-cols-1 gap-10 md:grid-cols-[1.5fr_1fr]">
             <div>
-              <h2 className="text-4xl tracking-tight sm:text-5xl" style={serif}>
+              <h2 className="text-4xl sm:text-5xl" style={titulo}>
                 {ativo.roomName}
               </h2>
-              <p className="mt-5 max-w-2xl leading-relaxed text-[#1E1E1C]/75">{ativo.report.executiveSummary}</p>
+              <p className="mt-5 max-w-2xl leading-relaxed text-[#0e0e0f]/75">{ativo.report.executiveSummary}</p>
             </div>
-            <dl className="grid grid-cols-2 gap-6 self-end border-t border-[#1E1E1C]/15 pt-5 text-sm">
+            <dl className="grid grid-cols-2 gap-6 self-end border-t border-[#0e0e0f]/15 pt-5 text-base">
               <div>
-                <dt className="text-[#8A877F]">Complexidade</dt>
-                <dd className="mt-1 text-2xl" style={serif}>
+                <dt className="text-[#5b5a5c]">Complexidade</dt>
+                <dd className="mt-1 text-2xl" style={titulo}>
                   {ativo.report.engineering?.complexityScore1to5 ?? "–"} de 5
                 </dd>
               </div>
               <div>
-                <dt className="text-[#8A877F]">Área equivalente</dt>
-                <dd className="mt-1 text-2xl" style={serif}>
+                <dt className="text-[#5b5a5c]">Área equivalente</dt>
+                <dd className="mt-1 text-2xl" style={titulo}>
                   {ativo.equivalentAreaM2.toFixed(1)} m²
                 </dd>
               </div>
@@ -226,21 +248,21 @@ export function OrcamentoResultado({
 
           {ativo.report.scopeIdentified?.includedItems?.length ? (
             <section>
-              <h3 className="text-3xl tracking-tight" style={serif}>
+              <h3 className="text-3xl" style={titulo}>
                 O que consideramos
               </h3>
-              <ul className="mt-8 divide-y divide-[#1E1E1C]/10 border-y border-[#1E1E1C]/10">
+              <ul className="mt-8 divide-y divide-[#0e0e0f]/10 border-y border-[#0e0e0f]/10">
                 {ativo.report.scopeIdentified.includedItems.map((it, i) => (
                   <li key={i} className="grid grid-cols-1 gap-1 py-4 sm:grid-cols-[1fr_auto] sm:gap-8">
                     <div>
                       <div>{it.title}</div>
-                      <div className="text-sm text-[#8A877F]">{[it.dimensionsLabel, it.notes].filter(Boolean).join(" · ")}</div>
+                      <div className="text-base text-[#5b5a5c]">{[it.dimensionsLabel, it.notes].filter(Boolean).join(" · ")}</div>
                     </div>
                   </li>
                 ))}
               </ul>
               {ativo.report.scopeIdentified.excludedItems?.length ? (
-                <p className="mt-5 text-sm text-[#8A877F]">
+                <p className="mt-5 text-base text-[#5b5a5c]">
                   Fora da marcenaria: {ativo.report.scopeIdentified.excludedItems.join("; ")}.
                 </p>
               ) : null}
@@ -248,7 +270,7 @@ export function OrcamentoResultado({
           ) : null}
 
           <section>
-            <h3 className="text-3xl tracking-tight" style={serif}>
+            <h3 className="text-3xl" style={titulo}>
               Faixas para {ativo.roomName.toLowerCase()}
             </h3>
             <div className="mt-8">
@@ -257,30 +279,30 @@ export function OrcamentoResultado({
           </section>
 
           <section className="grid grid-cols-1 gap-10 md:grid-cols-3">
-            <Lista titulo="Pede marcenaria sob medida" itens={ativo.report.marcenariaVsModulado?.requiresCustomMarcenaria} />
-            <Lista titulo="Onde o modulado resolve" itens={ativo.report.marcenariaVsModulado?.whereModuladoWorks} />
-            <Lista titulo="Onde costuma dar problema" itens={ativo.report.marcenariaVsModulado?.smallCarpentryPitfalls} />
+            <Lista nome="Pede marcenaria sob medida" itens={ativo.report.marcenariaVsModulado?.requiresCustomMarcenaria} />
+            <Lista nome="Onde o modulado resolve" itens={ativo.report.marcenariaVsModulado?.whereModuladoWorks} />
+            <Lista nome="Onde costuma dar problema" itens={ativo.report.marcenariaVsModulado?.smallCarpentryPitfalls} />
           </section>
 
           {ativo.report.moistureAndCoastProtection && (
-            <section className="bg-[#1E1E1C] p-8 text-[#F5F1EA] sm:p-12">
-              <div className="text-xs uppercase tracking-[0.14em] text-[#C9A27E]">Umidade e maresia</div>
-              <h3 className="mt-3 text-3xl tracking-tight" style={serif}>
+            <section className="bg-[#0e0e0f] p-8 text-white sm:p-12">
+              <div className="text-base text-[#a9a7a9]">Umidade e maresia</div>
+              <h3 className="mt-3 text-3xl" style={titulo}>
                 {ativo.report.moistureAndCoastProtection.recommendedTier}
               </h3>
               <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
                 {ativo.report.moistureAndCoastProtection.technicalComparison?.map((s, i) => (
-                  <div key={i} className="border-t border-[#F5F1EA]/20 pt-4">
-                    <div className="text-xl" style={serif}>
+                  <div key={i} className="border-t border-white/20 pt-4">
+                    <div className="text-xl" style={titulo}>
                       {s.substrate}
                     </div>
-                    <div className="mt-1 text-xs uppercase tracking-[0.12em] text-[#F5F1EA]/50">{s.indication}</div>
-                    <p className="mt-3 text-sm leading-relaxed text-[#F5F1EA]/75">{s.benefit}</p>
+                    <div className="mt-1 text-base text-white/70">{s.indication}</div>
+                    <p className="mt-3 text-base leading-relaxed text-white/75">{s.benefit}</p>
                   </div>
                 ))}
               </div>
               {ativo.report.moistureAndCoastProtection.worksiteAlerts?.length ? (
-                <ul className="mt-10 space-y-2 border-t border-[#F5F1EA]/15 pt-6 text-sm text-[#F5F1EA]/70">
+                <ul className="mt-10 space-y-2 border-t border-white/15 pt-6 text-base text-white/70">
                   {ativo.report.moistureAndCoastProtection.worksiteAlerts.map((w, i) => (
                     <li key={i}>{w}</li>
                   ))}
@@ -293,19 +315,19 @@ export function OrcamentoResultado({
             {[
               ["Como economizar sem mudar o visual", ativo.report.dualAdvisory?.smartSavingsOptions],
               ["Para deixar o ambiente especial", ativo.report.dualAdvisory?.dreamUpgradesOptions],
-            ].map(([titulo, opcoes]) =>
+            ].map(([nome, opcoes]) =>
               Array.isArray(opcoes) && opcoes.length ? (
-                <div key={titulo as string}>
-                  <h3 className="text-3xl tracking-tight" style={serif}>
-                    {titulo as string}
+                <div key={nome as string}>
+                  <h3 className="text-3xl" style={titulo}>
+                    {nome as string}
                   </h3>
-                  <ul className="mt-6 divide-y divide-[#1E1E1C]/10 border-y border-[#1E1E1C]/10">
+                  <ul className="mt-6 divide-y divide-[#0e0e0f]/10 border-y border-[#0e0e0f]/10">
                     {opcoes.map((o, i) => (
                       <li key={i} className="py-5">
                         <div>{o.title}</div>
-                        <p className="mt-1 text-sm leading-relaxed text-[#1E1E1C]/70">{o.explanation}</p>
+                        <p className="mt-1 text-base leading-relaxed text-[#0e0e0f]/70">{o.explanation}</p>
                         {o.supplierReference && (
-                          <div className="mt-2 text-xs text-[#A0714F]">{o.supplierReference}</div>
+                          <div className="mt-2 text-base text-[#0e0e0f]">{o.supplierReference}</div>
                         )}
                       </li>
                     ))}
@@ -317,25 +339,25 @@ export function OrcamentoResultado({
 
           {ativo.report.architectChecklist?.length ? (
             <section>
-              <h3 className="text-3xl tracking-tight" style={serif}>
+              <h3 className="text-3xl" style={titulo}>
                 Para comparar propostas
               </h3>
-              <p className="mt-3 max-w-2xl text-sm text-[#8A877F]">
+              <p className="mt-3 max-w-2xl text-base text-[#5b5a5c]">
                 Confira com o seu arquiteto. Assim todas as empresas orçam exatamente a mesma coisa.
               </p>
               <ul className="mt-8 grid grid-cols-1 gap-x-10 md:grid-cols-2">
                 {ativo.report.architectChecklist.map((item, i) => {
                   const k = `${ativo.id}-${i}`;
                   return (
-                    <li key={k} className="border-b border-[#1E1E1C]/10">
-                      <label className="flex cursor-pointer items-start gap-3 py-4 text-sm leading-relaxed">
+                    <li key={k} className="border-b border-[#0e0e0f]/10">
+                      <label className="flex cursor-pointer items-start gap-3 py-4 text-base leading-relaxed">
                         <input
                           type="checkbox"
                           checked={Boolean(marcados[k])}
                           onChange={() => setMarcados({ ...marcados, [k]: !marcados[k] })}
-                          className="mt-1 h-4 w-4 accent-[#A0714F]"
+                          className="mt-1 h-4 w-4 accent-[#0e0e0f]"
                         />
-                        <span className={marcados[k] ? "text-[#8A877F] line-through" : ""}>{item}</span>
+                        <span className={marcados[k] ? "text-[#5b5a5c] line-through" : ""}>{item}</span>
                       </label>
                     </li>
                   );
@@ -347,30 +369,30 @@ export function OrcamentoResultado({
       )}
 
       {/* FECHAMENTO */}
-      <section className="mt-28 border-t border-[#1E1E1C]/15 pt-14">
-        <h2 className="max-w-3xl text-4xl tracking-tight sm:text-5xl" style={serif}>
+      <section className="mt-28 border-t border-[#0e0e0f]/15 pt-14">
+        <h2 className="max-w-3xl text-4xl sm:text-5xl" style={titulo}>
           Este orçamento é seu. Use para decidir com calma.
         </h2>
-        <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[#1E1E1C]/75">
+        <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[#0e0e0f]/75">
           Compare com quem quiser. Se quiser uma proposta exata da dLuxo, é só chamar: a gente mede, detalha e
           fecha o valor.
         </p>
         <div className="mt-10 flex flex-col gap-6 sm:flex-row sm:items-center">
           <a href={whatsUrl} target="_blank" rel="noopener noreferrer" className={botaoPrincipal}>
-            Quero uma proposta exata <span aria-hidden>→</span>
+            Quero uma proposta exata
           </a>
-          <label className="flex cursor-pointer items-center gap-3 text-sm text-[#1E1E1C]/75">
+          <label className="flex cursor-pointer items-center gap-3 text-base text-[#0e0e0f]/75">
             <input
               type="checkbox"
               checked={optIn}
               disabled={salvando}
               onChange={(e) => alternarOptIn(e.target.checked)}
-              className="h-4 w-4 accent-[#A0714F]"
+              className="h-4 w-4 accent-[#0e0e0f]"
             />
             Pode me chamar no WhatsApp{salvando ? " (salvando…)" : ""}
           </label>
         </div>
-        <p className="mt-16 max-w-3xl text-xs leading-relaxed text-[#8A877F]">
+        <p className="mt-16 max-w-3xl text-base leading-relaxed text-[#5b5a5c]">
           Estimativa educativa baseada em médias de Salvador e região e numa leitura preliminar do projeto. Não é
           proposta comercial: o valor final depende da medição na obra e da definição de acabamentos e ferragens.
         </p>

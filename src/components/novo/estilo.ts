@@ -1,15 +1,15 @@
-// Tokens visuais do site no estilo "ateliê".
-export const serif = { fontFamily: "var(--font-display), Georgia, serif" } as const;
+// Tokens visuais do site: cinza, preto e branco da logo, com a Jost em traço fino.
+export const titulo = { fontWeight: 300, letterSpacing: "-0.012em" } as const;
 
 export const campo =
-  "w-full border-0 border-b border-[#1E1E1C]/25 bg-transparent px-0 py-3 text-base text-[#1E1E1C] placeholder:text-[#8A877F]/70 focus:border-[#A0714F] focus:outline-none focus:ring-0";
+  "w-full border-0 border-b border-[#0e0e0f]/40 bg-transparent px-0 py-3 text-lg text-[#0e0e0f] placeholder:text-[#5b5a5c]/70 focus:border-[#0e0e0f] focus:outline-none focus:ring-1 focus:ring-[#0e0e0f] focus:ring-offset-4";
 
-export const rotulo = "block text-xs uppercase tracking-[0.14em] text-[#8A877F]";
+export const rotulo = "block text-[#5b5a5c]";
 
 export const botaoPrincipal =
-  "inline-flex items-center justify-center gap-3 rounded-full bg-[#1E1E1C] px-7 py-4 text-sm text-[#F5F1EA] transition hover:bg-[#A0714F] disabled:opacity-50";
+  "inline-flex min-h-[52px] items-center justify-center bg-[#0e0e0f] px-7 text-white transition hover:bg-[#5b5a5c] disabled:opacity-50";
 
 export const botaoSecundario =
-  "inline-flex items-center justify-center gap-2 rounded-full border border-[#1E1E1C]/30 px-5 py-3 text-sm text-[#1E1E1C] transition hover:border-[#1E1E1C]";
+  "inline-flex min-h-[52px] items-center justify-center bg-[#dddcdd] px-6 text-[#0e0e0f] transition hover:bg-[#a9a7a9]";
 
-export const avisoErro = "border-l-2 border-[#9B3D2E] bg-[#9B3D2E]/5 px-4 py-3 text-sm text-[#7A2E22]";
+export const avisoErro = "border border-[#a3271b] px-4 py-3 text-[#a3271b]";
