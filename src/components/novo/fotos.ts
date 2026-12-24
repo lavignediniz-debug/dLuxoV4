@@ -10,6 +10,7 @@ import ferragem from "@/fotos/ferragem.jpg";
 import gavetas from "@/fotos/gavetas.jpg";
 import gourmet from "@/fotos/gourmet.jpg";
 import jantarAzul from "@/fotos/jantarazul.jpg";
+import laca from "@/fotos/laca.jpg";
 import living from "@/fotos/living.jpg";
 import lounge from "@/fotos/lounge.jpg";
 import metalon from "@/fotos/metalon.jpg";
@@ -67,7 +68,7 @@ export const GALERIA: Obra[][] = [
   [
     obra(quarto, "Quarto com estudo", "Escrivaninha com gaveteiro e prateleiras"),
     obra(varanda, "Varanda gourmet", "Bancada com pia e armário aéreo"),
-    obra(torreAzul, "Torre de cozinha", "Forno, nichos e porta alta"),
+    obra(torreAzul, "Torre de cozinha", "Em MDF azul, com forno, nichos e porta alta"),
   ],
 ];
 
@@ -92,7 +93,7 @@ export const CATEGORIAS = [
   { ...obra(painel, "Especiais", "Painéis em relevo, portas que somem na parede e peças que não existem em catálogo."), x: 84.1, y: 48 },
   { ...obra(cava, "Orgânicos e curvas", "Puxadores que ondulam, painéis e nichos em curva, seguindo o desenho do projeto."), x: 26.4, y: 25 },
   { ...obra(metalon, "Metalon", "Estrutura fina de aço combinada com a madeira, para estantes e nichos leves."), x: 68, y: 22.3 },
-  { ...obra(torreAzul, "Laca", "A cor que você escolher, com acabamento liso e uniforme."), x: 29, y: 71 },
+  { ...obra(laca, "Laca", "A cor que você escolher, com acabamento liso e uniforme.", null), x: 29, y: 71 },
 ];
 
 export const VISITA = obra(reuniao, "Sala de reunião", "Mesa, paredes e forro em madeira");
