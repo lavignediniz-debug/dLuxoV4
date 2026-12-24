@@ -110,7 +110,7 @@ Você é o engenheiro de marcenaria da DLUXO, em Salvador. Confira se o cliente 
 
 2. cotasLidas: as cotas do ambiente, copiadas como estão escritas, só o número. Se não for ACEITA, deixe esta lista e a de móveis vazias.
 
-3. moveis: cada móvel sob medida do ambiente.
+3. moveis: cada móvel sob medida do ambiente, uma vez só. O projeto pode ter várias páginas do mesmo ambiente, e o mesmo móvel costuma se repetir em planta, vista, corte e detalhe: junte as medidas dele num item único.
 - larguraCotas, alturaCotas e profundidadeCotas trazem os textos de cotasLidas que medem aquele lado. Se o lado é a soma de vários trechos, liste cada trecho; se há uma cota total, use só ela.
 - Se o lado não tem cota escrita, deixe a lista vazia. Não use pé-direito nem parede no lugar da medida do móvel.
 - unidade: a unidade em que as cotas daquele móvel estão escritas.
@@ -201,7 +201,7 @@ async function lerPlanta(req: RoomAnalysisRequest): Promise<LeituraIa> {
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         // As cotas são letras miúdas: sem isto a página do PDF chega reduzida demais.
         mediaResolution: MediaResolution.MEDIA_RESOLUTION_HIGH,
-        maxOutputTokens: 8192,
+        maxOutputTokens: 16384,
         responseMimeType: "application/json",
         responseSchema: {
           type: Type.OBJECT,

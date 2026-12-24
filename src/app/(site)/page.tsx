@@ -6,7 +6,8 @@ import { BarraFixa } from "@/components/novo/BarraFixa";
 import { ComoEFeito } from "@/components/novo/ComoEFeito";
 import { Filme } from "@/components/novo/Filme";
 import { EMAIL, INSTAGRAM, WHATSAPP_EXIBICAO, linkWhatsApp } from "@/components/novo/contato";
-import { CREDITO_FOTOS, FOTO_VISITA, GALERIA } from "@/components/novo/fotos";
+import { Credito } from "@/components/novo/Credito";
+import { GALERIA, VISITA } from "@/components/novo/fotos";
 import s from "@/components/novo/casa.module.css";
 
 const MARCAR = "Olá! Vim pelo site da dLuxo e quero marcar uma conversa sobre um projeto.";
@@ -73,7 +74,7 @@ export default function Inicio() {
         </div>
         {GALERIA.map((linha, i) => (
           <div key={i} className={s.fila}>
-            {linha.map(({ foto, titulo, detalhe }) => {
+            {linha.map(({ foto, titulo, detalhe, credito }) => {
               const proporcao = foto.width / foto.height;
               return (
                 <figure
@@ -88,6 +89,7 @@ export default function Inicio() {
                       fill
                       sizes={proporcao > 1 ? "(min-width: 821px) 70vw, 100vw" : "(min-width: 821px) 40vw, 100vw"}
                     />
+                    <Credito nome={credito} />
                   </div>
                   <figcaption>
                     {titulo}
@@ -98,7 +100,6 @@ export default function Inicio() {
             })}
           </div>
         ))}
-        <p className={s.credito}>{CREDITO_FOTOS}</p>
       </section>
 
       <section id="etapas" className={s.etapas}>
@@ -119,11 +120,12 @@ export default function Inicio() {
       <section id="contato" className={s.contato}>
         <div className={s.foto}>
           <Image
-            src={FOTO_VISITA}
-            alt="Mão abrindo uma porta com puxador usinado na própria chapa"
+            src={VISITA.foto}
+            alt={`${VISITA.titulo}. ${VISITA.detalhe}`}
             fill
             sizes="(min-width: 821px) 50vw, 100vw"
           />
+          <Credito nome={VISITA.credito} />
         </div>
         <div className={s.texto}>
           <h2>Vamos conversar.</h2>

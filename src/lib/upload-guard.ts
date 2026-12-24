@@ -51,7 +51,7 @@ export async function inspectUploadedBuffer(
           requiresPageSelection: true,
           pageCount,
           sizeMb,
-          reason: `O PDF "${fileName}" possui ${pageCount} páginas. O limite é de até ${limits.maxPdfPagesPerRoom} páginas por ambiente para evitar envio de cadernos completos.`,
+          reason: `O PDF "${fileName}" possui ${pageCount} páginas. O limite é de ${limits.maxPdfPagesPerRoom} páginas: envie só as do ambiente escolhido.`,
         };
       }
 

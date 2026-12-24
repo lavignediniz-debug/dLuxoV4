@@ -111,8 +111,6 @@ export async function POST(req: Request) {
 
     const { aceitos, avisos } = await separarArquivos(Array.isArray(files) ? files : [], {
       maxFileSizeMb: config.maxFileSizeMb,
-      maxPdfPagesPerRoom: config.maxPdfPagesPerRoom,
-      maxTotalPdfPages: config.maxTotalPdfPages,
     });
     if (aceitos.length === 0) {
       return NextResponse.json(

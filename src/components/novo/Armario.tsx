@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { Credito } from "./Credito";
 import { PORTAS } from "./fotos";
 import s from "./casa.module.css";
 
@@ -20,6 +21,7 @@ export function Armario() {
           onPointerEnter={(e) => e.pointerType === "mouse" && setAberta(i)}
         >
           <Image src={p.foto} alt="" fill priority={i === 2} sizes="(min-width: 821px) 55vw, 100vw" />
+          {aberta === i && <Credito nome={p.credito} noTopo />}
           <span className={s.puxador} />
           <span className={s.nome}>
             {p.titulo}

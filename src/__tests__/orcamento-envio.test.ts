@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import { separarArquivos, type ArquivoEnviado } from "@/lib/orcamento-envio";
-import { ARQUIVOS_POR_ORCAMENTO, PAGINAS_POR_PDF } from "@/lib/orcamento-limites";
+import { ARQUIVOS_POR_ORCAMENTO, PAGINAS_POR_ORCAMENTO } from "@/lib/orcamento-limites";
 import { DEFAULT_UPLOAD_LIMITS } from "@/lib/upload-guard";
 
 const imagem = (fileName: string, mb = 0.01): ArquivoEnviado => ({
@@ -27,14 +27,23 @@ describe("Arquivos do orçamento: usa o que der e avisa o resto", () => {
     const r = await separarArquivos(
       [
         imagem("enorme.jpg", 11),
-        await pdf("caderno.pdf", PAGINAS_POR_PDF + 1),
-        await pdf("planta.pdf", PAGINAS_POR_PDF),
+        await pdf("caderno.pdf", PAGINAS_POR_ORCAMENTO + 1),
+        await pdf("planta.pdf", 11),
         imagem("ok.jpg"),
       ],
       DEFAULT_UPLOAD_LIMITS
     );
     expect(nomes(r)).toEqual(["planta.pdf", "ok.jpg"]);
     expect(r.avisos).toHaveLength(2);
+  });
+
+  it("aceita várias páginas do mesmo ambiente até o teto somado", async () => {
+    const r = await separarArquivos(
+      [await pdf("a.pdf", PAGINAS_POR_ORCAMENTO - 2), await pdf("b.pdf", 3), await pdf("c.pdf", 2)],
+      DEFAULT_UPLOAD_LIMITS
+    );
+    expect(nomes(r)).toEqual(["a.pdf", "c.pdf"]);
+    expect(r.avisos).toHaveLength(1);
   });
 
   it("respeita o tamanho total e a quantidade de arquivos", async () => {
