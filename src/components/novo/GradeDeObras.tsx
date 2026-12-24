@@ -16,7 +16,7 @@ export function GradeDeObras({ obras }: { obras: Obra[] }) {
                 src={foto}
                 alt={`${titulo}. ${detalhe}`}
                 priority={i === 0}
-                sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 80vw"
                 className="h-auto w-full"
               />
               <Credito nome={credito} />

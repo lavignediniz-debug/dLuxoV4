@@ -88,7 +88,7 @@ export default function Inicio() {
                       src={foto}
                       alt={`${titulo}. ${detalhe}`}
                       fill
-                      sizes={proporcao > 1 ? "(min-width: 821px) 70vw, 100vw" : "(min-width: 821px) 40vw, 100vw"}
+                      sizes={proporcao > 1 ? "(min-width: 821px) 70vw, 80vw" : "(min-width: 821px) 40vw, 80vw"}
                     />
                     <Credito nome={credito} />
                   </div>
@@ -124,7 +124,7 @@ export default function Inicio() {
             src={VISITA.foto}
             alt={`${VISITA.titulo}. ${VISITA.detalhe}`}
             fill
-            sizes="(min-width: 821px) 50vw, 100vw"
+            sizes="(min-width: 821px) 50vw, 80vw"
           />
           <Credito nome={VISITA.credito} />
         </div>
