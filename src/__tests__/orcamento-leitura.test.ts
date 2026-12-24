@@ -82,8 +82,11 @@ describe("Conferência das cotas", () => {
   });
 
   it("deixa fora do preço o móvel com cota que não está na planta", () => {
-    const r = conferirPlanta({ ...planta, moveis: [gabinete, { ...torre, larguraCotas: ["85"] }] });
-    expect(r).toMatchObject({ ok: true, semMedida: ["Torre quente"], modulos: [{ name: "Gabinete da pia" }] });
+    const r = conferirPlanta({
+      ...planta,
+      moveis: [gabinete, gabinete, gabinete, { ...torre, larguraCotas: ["85"] }],
+    });
+    expect(r).toMatchObject({ ok: true, semMedida: ["Torre quente"], semMovel: [] });
   });
 
   it("recusa quando falta medida na maioria dos móveis", () => {
@@ -99,10 +102,15 @@ describe("Conferência das cotas", () => {
 
   it("avisa o móvel que está no projeto e a IA não contou", () => {
     const legendas = [...planta.legendas, { codigo: "L3", texto: "Cristaleira em MDF Carvalho" }];
-    expect(conferirPlanta({ ...planta, legendas })).toMatchObject({
+    expect(conferirPlanta({ ...planta, legendas, moveis: [gabinete, gabinete, torre] })).toMatchObject({
       ok: true,
       semMovel: ["Cristaleira em MDF Carvalho"],
     });
+  });
+
+  it("não mostra preço quando muitos móveis ficaram de fora", () => {
+    const legendas = [...planta.legendas, { codigo: "L3", texto: "Cristaleira" }, { codigo: "L4", texto: "Painel" }];
+    expect(conferirPlanta({ ...planta, legendas })).toEqual({ ok: false, motivo: "LEITURA_INCOMPLETA" });
   });
 
   it.each([
@@ -115,7 +123,7 @@ describe("Conferência das cotas", () => {
     ["M", "L = 2.40 m", 2.4],
   ] as const)("entende %s %s", (unidade, cota, esperado) => {
     const movel = { ...gabinete, unidade, larguraCotas: [cota], alturaCotas: [cota], profundidadeCotas: [] };
-    const r = conferirPlanta({ ...planta, cotasLidas: [cota, "1", "2"], moveis: [movel] });
+    const r = conferirPlanta({ ...planta, cotasLidas: [cota, "1", "2"], legendas: [], moveis: [movel] });
     if (!r.ok) throw new Error(r.motivo);
     expect(r.modulos[0].widthM).toBeCloseTo(esperado, 3);
   });
