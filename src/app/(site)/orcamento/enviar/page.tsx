@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PDFDocument } from "pdf-lib";
 import { linkWhatsApp } from "@/components/novo/contato";
+import { ConfirmarWhatsApp } from "@/components/novo/ConfirmarWhatsApp";
 import { ExemplosPlanta } from "@/components/novo/ExemplosPlanta";
 import { PdfPageSelectorModal } from "@/components/insight/PdfPageSelectorModal";
 import {
@@ -68,6 +69,8 @@ export default function OrcamentoEnviar() {
     null
   );
 
+  const [confirmacao, setConfirmacao] = useState<{ codigo: string; finalDoNumero: string } | null>(null);
+
   const [bairro, setBairro] = useState("");
   const [estagio, setEstagio] = useState("PRE_PINTURA");
   const [arquiteto, setArquiteto] = useState("");
@@ -98,6 +101,26 @@ export default function OrcamentoEnviar() {
     }
     setUsuario(JSON.parse(raw));
   }, [router]);
+
+  const verificarWhatsApp = useCallback(async () => {
+    try {
+      const res = await fetch("/api/insight/whatsapp", { cache: "no-store" });
+      if (res.status === 401) {
+        router.replace("/orcamento");
+        return;
+      }
+      const data = await res.json();
+      if (data.ok) {
+        setConfirmacao(data.confirmado ? null : { codigo: data.codigo, finalDoNumero: data.finalDoNumero });
+      }
+    } catch {
+      // Sem conexão: a próxima verificação tenta de novo.
+    }
+  }, [router]);
+
+  useEffect(() => {
+    verificarWhatsApp();
+  }, [verificarWhatsApp]);
 
   useEffect(() => {
     if (!enviando) return;
@@ -220,6 +243,8 @@ export default function OrcamentoEnviar() {
   };
 
   const pdfGrande = pdfsGrandes[0];
+
+  if (confirmacao) return <ConfirmarWhatsApp {...confirmacao} verificar={verificarWhatsApp} />;
 
   if (enviando) {
     return (
