@@ -315,7 +315,7 @@ Regras: zero clichês ("unindo beleza e funcionalidade"), tom sóbrio de alta ar
     pillar: "ENGENHARIA_TECNICA",
     title: `Editorial Técnico: ${topicFocus}`,
     hook: `O detalhe construtivo sobre ${topicFocus.toLowerCase()} que protege seu investimento por décadas em Salvador.`,
-    caption: `Alta marcenaria se comprova na especificação.\n\nAnalisamos hoje ${topicFocus} dentro do Sistema Construtivo DLUXO (${supplierHighlights.slice(0, 3).join(", ")}).\n\nJá possui planta e 3D? Acesse o diagnóstico do seu projeto pelo link da bio.`,
+    caption: `Alta marcenaria se comprova na especificação.\n\nAnalisamos hoje ${topicFocus} dentro do Sistema Construtivo DLUXO (${supplierHighlights.slice(0, 3).join(", ")}).\n\nJá tem a planta cotada com o detalhamento da marcenaria? Acesse o diagnóstico do seu projeto pelo link da bio.`,
     visualBriefing:
       "Carrossel 4 lâminas 1080x1350px no padrão Editorial DLUXO Signature: Lâmina 1 foto limpa de impacto; Lâmina 2 comparativo técnico; Lâmina 3 onde aplicar em Salvador; Lâmina 4 chamada sóbria para a bio.",
     ctaTarget: "CONCIERGE_BIO",

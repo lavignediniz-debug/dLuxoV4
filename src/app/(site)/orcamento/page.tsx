@@ -106,9 +106,10 @@ export default function OrcamentoInicio() {
         </h1>
         <p className="mt-8 max-w-md text-lg leading-relaxed text-[#0e0e0f]/75">
           Só precisamos saber onde é e como te devolver o resultado. No próximo passo você
-          informa as medidas e envia a planta ou o 3D.
+          envia a planta.
         </p>
         <ul className="mt-12 space-y-3 border-t border-[#0e0e0f]/10 pt-6 text-base text-[#5b5a5c]">
+          <li>Tenha em mãos a planta cotada, com o detalhamento da marcenaria.</li>
           <li>Grátis e sem CPF.</li>
           <li>O resultado aparece na tela, sem ligação de vendedor.</li>
           <li>Um ambiente por mês para cada pessoa.</li>

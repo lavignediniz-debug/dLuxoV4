@@ -1,8 +1,16 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { plantaAceita } from "./planta-exemplo";
+
+const generateContent = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/ai/gemini-client", () => ({
+  GEMINI_MODEL_ORCAMENTO: "modelo-teste",
+  getGeminiClient: () => ({ models: { generateContent } }),
+}));
+
 import { POST as checkAccess } from "@/app/api/insight/check-access/route";
 import { POST as analyze } from "@/app/api/insight/analyze/route";
 import { assinar, conferir, normalizarTelefone, variacoesTelefone } from "@/lib/orcamento-acesso";
-import { lerModelo, modulosDoModelo } from "@/lib/orcamento-modelo";
+import { lerModelo } from "@/lib/orcamento-modelo";
 import { reservarUso } from "@/lib/orcamento-uso";
 
 const novoTelefone = () => `719${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
@@ -23,21 +31,20 @@ const entrar = (whatsappPhone: string, email: string, cookie = "") =>
 const cookieDe = (res: Response) =>
   res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 
-const projeto = {
-  tipo: "COZINHA_GOURMET",
-  parede: "3,80",
-  altura: "2,60",
-  segundaParede: "",
-  moveis: ["inferior", "aereo"],
-  acabamento: "MADEIRADO",
-};
+const projeto = { tipo: "COZINHA_GOURMET", acabamento: "MADEIRADO" };
 const pedido = {
   obraCep: "41820420",
   constructionStage: "PRE_PINTURA",
   projeto,
-  files: [{ fileName: "3d.jpg", mimeType: "image/jpeg", base64Data: "AAAA" }],
+  files: [{ fileName: "planta.jpg", mimeType: "image/jpeg", base64Data: "AAAA" }],
 };
 
+const responder = (planta: unknown) => generateContent.mockResolvedValue({ text: JSON.stringify(planta) });
+
+beforeEach(() => {
+  generateContent.mockReset();
+  responder(plantaAceita);
+});
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Trava do orçamento grátis", () => {
@@ -90,10 +97,38 @@ describe("Trava do orçamento grátis", () => {
     expect(volta.lastSessionId).toBe(sessionId);
   });
 
+  it("planta recusada explica o motivo, não gasta o mês e para na terceira leitura", async () => {
+    const cookie = cookieDe(await entrar(novoTelefone(), novoEmail()));
+    responder({ ...plantaAceita, situacao: "SEM_COTAS", cotasLidas: [], moveis: [] });
+    for (let i = 0; i < 2; i++) {
+      const res = await chamar(analyze, pedido, cookie);
+      expect(res.status).toBe(422);
+      expect((await res.json()).error).toContain("sem as medidas escritas");
+    }
+    responder(plantaAceita);
+    expect((await (await chamar(analyze, pedido, cookie)).json()).ok).toBe(true);
+  });
+
+  it("barra a quarta leitura sem chamar a IA", async () => {
+    const cookie = cookieDe(await entrar(novoTelefone(), novoEmail()));
+    responder({ ...plantaAceita, situacao: "NAO_E_PLANTA" });
+    for (let i = 0; i < 3; i++) await chamar(analyze, pedido, cookie);
+    expect((await chamar(analyze, pedido, cookie)).status).toBe(429);
+    expect(generateContent).toHaveBeenCalledTimes(3);
+  });
+
+  it("IA fora do ar não inventa preço nem gasta leitura", async () => {
+    const cookie = cookieDe(await entrar(novoTelefone(), novoEmail()));
+    generateContent.mockRejectedValue(new Error("fora do ar"));
+    for (let i = 0; i < 4; i++) expect((await chamar(analyze, pedido, cookie)).status).toBe(503);
+    responder(plantaAceita);
+    expect((await chamar(analyze, pedido, cookie)).status).toBe(200);
+  });
+
   it("segura o limite mesmo com pedidos simultâneos", async () => {
     const chave = crypto.randomUUID();
     const r = await Promise.all(Array.from({ length: 8 }, () => reservarUso({ LEITURA_PESSOA: chave })));
-    expect(r.filter(Boolean).length).toBeLessThanOrEqual(2);
+    expect(r.filter((x) => x.ok).length).toBeLessThanOrEqual(3);
   });
 
   it("limita cadastros por internet só com o cabeçalho confiável", async () => {
@@ -119,25 +154,13 @@ describe("Trava do orçamento grátis", () => {
   });
 });
 
-describe("Modelo padrão do projeto", () => {
-  it("aceita vírgula e calcula os móveis pelas medidas informadas", () => {
-    const r = lerModelo({ ...projeto, segundaParede: "2,20" });
-    if (!r.ok) throw new Error(r.erro);
-    const modulos = modulosDoModelo(r.modelo);
-    expect(modulos.map((m) => m.name)).toEqual(["Armário de baixo, sob a bancada", "Armário de cima"]);
-    expect(modulos[0].widthM).toBeCloseTo((3.8 + 2.2) * 0.85, 2);
-  });
-
+describe("Formulário do orçamento", () => {
   it.each([
-    ["parede", ""],
-    ["parede", "380"],
-    ["altura", "abc"],
-    ["segundaParede", "abc"],
-    ["moveis", []],
-    ["moveis", ["guarda-roupa"]],
     ["acabamento", ""],
+    ["tipo", ""],
     ["tipo", "constructor"],
   ])("recusa %s = %j", (chave, valor) => {
+    expect(lerModelo(projeto).ok).toBe(true);
     expect(lerModelo({ ...projeto, [chave]: valor }).ok).toBe(false);
   });
 });

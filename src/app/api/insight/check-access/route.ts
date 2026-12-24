@@ -50,7 +50,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const liberado = await reservarUso({ CADASTRO_INTERNET: chaveInternet(req) });
+    const { ok: liberado } = await reservarUso({ CADASTRO_INTERNET: chaveInternet(req) });
     if (!liberado) {
       return NextResponse.json(
         { ok: false, error: "Muitas tentativas nesta internet hoje. Tente amanhã ou chame a gente no WhatsApp." },

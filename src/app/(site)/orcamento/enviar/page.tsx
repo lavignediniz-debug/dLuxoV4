@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PDFDocument } from "pdf-lib";
 import { linkWhatsApp } from "@/components/novo/contato";
+import { ExemplosPlanta } from "@/components/novo/ExemplosPlanta";
 import { PdfPageSelectorModal } from "@/components/insight/PdfPageSelectorModal";
 import {
   avisoErro,
@@ -35,12 +36,6 @@ const ESTAGIOS = [
   ["OBRA_BRUTA", "Obra em andamento"],
   ["PRE_PINTURA", "Gesso e pedras prontos, antes da pintura"],
   ["PRONTA", "Imóvel pronto ou entregue"],
-] as const;
-
-const MEDIDAS = [
-  { id: "parede", nome: "Parede principal", exemplo: "Ex.: 3,80" },
-  { id: "altura", nome: "Altura até o teto", exemplo: "Ex.: 2,60" },
-  { id: "segundaParede", nome: "Segunda parede (opcional)", exemplo: "Se for em L. Ex.: 2,40" },
 ] as const;
 
 const CURIOSIDADES = [
@@ -79,10 +74,6 @@ export default function OrcamentoEnviar() {
   const [desejos, setDesejos] = useState("");
   const [querAvaliacaoHumana, setQuerAvaliacaoHumana] = useState(false);
   const [tipo, setTipo] = useState<TipoAmbiente>("COZINHA_GOURMET");
-  const [parede, setParede] = useState("");
-  const [segundaParede, setSegundaParede] = useState("");
-  const [altura, setAltura] = useState("");
-  const [moveis, setMoveis] = useState<string[]>([]);
   const [acabamento, setAcabamento] = useState("");
 
   const [arquivos, setArquivos] = useState<Arquivo[]>([]);
@@ -96,6 +87,7 @@ export default function OrcamentoEnviar() {
   const [preparando, setPreparando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
+  const [recusada, setRecusada] = useState(false);
   const [curiosidade, setCuriosidade] = useState(0);
 
   useEffect(() => {
@@ -180,18 +172,19 @@ export default function OrcamentoEnviar() {
 
   const enviar = async () => {
     if (!usuario) return;
-    const projeto = { tipo, parede, segundaParede, altura, moveis, acabamento };
+    const projeto = { tipo, acabamento };
     const preenchimento = lerModelo(projeto);
     if (!preenchimento.ok) {
       setError(preenchimento.erro);
       return;
     }
     if (arquivosRef.current.length === 0) {
-      setError("Envie a planta ou a imagem 3D do ambiente.");
+      setError("Envie a planta cotada com o detalhamento da marcenaria.");
       return;
     }
     setEnviando(true);
     setError("");
+    setRecusada(false);
     try {
       const res = await fetch("/api/insight/analyze", {
         method: "POST",
@@ -214,6 +207,7 @@ export default function OrcamentoEnviar() {
         }),
       });
       const data = await res.json();
+      setRecusada(Boolean(data.recusada));
       if (!data.ok) throw new Error(data.error || "Não conseguimos analisar o projeto.");
       if (data.avisos?.length) {
         sessionStorage.setItem(`dluxo_avisos_${data.sessionId}`, JSON.stringify(data.avisos));
@@ -225,11 +219,6 @@ export default function OrcamentoEnviar() {
     }
   };
 
-  const medidas = {
-    parede: { valor: parede, mudar: setParede },
-    segundaParede: { valor: segundaParede, mudar: setSegundaParede },
-    altura: { valor: altura, mudar: setAltura },
-  };
   const pdfGrande = pdfsGrandes[0];
 
   if (enviando) {
@@ -274,7 +263,7 @@ export default function OrcamentoEnviar() {
         {usuario?.name ? `${usuario.name.split(" ")[0]}, agora` : "Agora"} mostre o seu projeto.
       </h1>
       <p className="mt-8 max-w-xl text-lg leading-relaxed text-[#0e0e0f]/75">
-        Escolha um ambiente, o mais importante para você. Com as medidas e a planta ou o 3D, a faixa de preço sai na hora.
+        Escolha um ambiente, o mais importante para você. Com a planta cotada e o detalhamento da marcenaria, a faixa de preço sai na hora.
       </p>
 
       {/* SOBRE A OBRA */}
@@ -342,10 +331,7 @@ export default function OrcamentoEnviar() {
             <select
               id="tipo"
               value={tipo}
-              onChange={(e) => {
-                setTipo(e.target.value as TipoAmbiente);
-                setMoveis([]);
-              }}
+              onChange={(e) => setTipo(e.target.value as TipoAmbiente)}
               className={campo}
             >
               {Object.entries(AMBIENTES).map(([id, a]) => (
@@ -370,55 +356,20 @@ export default function OrcamentoEnviar() {
           </div>
         </div>
 
-        <h3 className="mt-14 text-2xl" style={titulo}>
-          Medidas, em metros
-        </h3>
-        <div className="mt-6 grid grid-cols-1 gap-10 sm:grid-cols-3">
-          {MEDIDAS.map(({ id, nome, exemplo }) => (
-            <div key={id}>
-              <label htmlFor={id} className={rotulo}>
-                {nome}
-              </label>
-              <input
-                id={id}
-                inputMode="decimal"
-                value={medidas[id].valor}
-                onChange={(e) => medidas[id].mudar(e.target.value)}
-                placeholder={exemplo}
-                className={campo}
-              />
-            </div>
-          ))}
-        </div>
+      </section>
 
-        <fieldset className="mt-14">
-          <legend className="text-2xl" style={titulo}>
-            O que vai ter
-          </legend>
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 sm:gap-x-10">
-            {AMBIENTES[tipo].moveis.map((m) => (
-              <label
-                key={m.id}
-                className="flex min-h-[52px] cursor-pointer items-center gap-3 border-b border-[#0e0e0f]/10 py-3"
-              >
-                <input
-                  type="checkbox"
-                  checked={moveis.includes(m.id)}
-                  onChange={(e) =>
-                    setMoveis((atual) => (e.target.checked ? [...atual, m.id] : atual.filter((id) => id !== m.id)))
-                  }
-                  className="h-5 w-5 accent-[#0e0e0f]"
-                />
-                {m.nome}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+      {/* PLANTA */}
+      <section className="mt-20 border-t border-[#0e0e0f]/20 pt-10">
+        <h2 className="text-3xl sm:text-4xl" style={titulo}>
+          A planta cotada
+        </h2>
+        <p className="mt-4 max-w-xl leading-relaxed text-[#0e0e0f]/75">
+          Calculamos só com medida escrita no projeto, sem adivinhar. Precisa ter a largura e a altura dos
+          móveis. Se não tiver, avisamos o que faltou e você não perde o orçamento do mês.
+        </p>
+        <ExemplosPlanta />
 
-        <h3 className="mt-14 text-2xl" style={titulo}>
-          A planta ou o 3D
-        </h3>
-        <label className="mt-6 flex cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-[#0e0e0f]/30 bg-[#dddcdd]/60 px-6 py-10 text-center transition focus-within:border-[#0e0e0f] hover:border-[#0e0e0f]">
+        <label className="mt-14 flex cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-[#0e0e0f]/30 bg-[#dddcdd]/60 px-6 py-10 text-center transition focus-within:border-[#0e0e0f] hover:border-[#0e0e0f]">
           <span className="text-xl" style={titulo}>
             Escolher arquivos
           </span>
@@ -493,7 +444,21 @@ export default function OrcamentoEnviar() {
 
         {error && (
           <div role="alert" className={avisoErro}>
-            {error}
+            <p>{error}</p>
+            {recusada && (
+              <p className="mt-2">
+                Seu orçamento do mês continua valendo. Troque o arquivo e envie de novo, ou{" "}
+                <a
+                  href={linkWhatsApp("Olá! Tentei o orçamento grátis no site e preciso de ajuda com a planta.")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-4"
+                >
+                  fale com a gente no WhatsApp
+                </a>
+                .
+              </p>
+            )}
           </div>
         )}
 

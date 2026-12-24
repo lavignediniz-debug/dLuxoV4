@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { plantaAceita } from "./planta-exemplo";
 
 const generateContent = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/ai/gemini-client", () => ({
@@ -7,19 +8,13 @@ vi.mock("@/lib/ai/gemini-client", () => ({
 }));
 
 import { runDluxoInsightRoomAgent, type RoomAnalysisRequest } from "@/lib/ai/dluxo-insight-agent";
+import { conferirPlanta, type PlantaLida } from "@/lib/orcamento-planta";
 
 const pedido: RoomAnalysisRequest = {
   roomName: "Cozinha",
   roomType: "COZINHA_GOURMET",
   constructionStage: "PRE_PINTURA",
-  modelo: {
-    tipo: "COZINHA_GOURMET",
-    parede: 3.8,
-    segundaParede: null,
-    altura: 2.6,
-    moveis: ["inferior"],
-    acabamento: "MADEIRADO",
-  },
+  modelo: { tipo: "COZINHA_GOURMET", acabamento: "MADEIRADO" },
   files: [{ fileName: "planta.pdf", mimeType: "application/pdf", base64Data: "AAAA" }],
   suppliers: [],
   pricingParams: {
@@ -34,42 +29,71 @@ const pedido: RoomAnalysisRequest = {
   },
 };
 
-describe("Leitura do projeto pela IA", () => {
+const planta = plantaAceita as PlantaLida;
+const [gabinete, torre] = planta.moveis;
+
+describe("Leitura da planta pela IA", () => {
   beforeEach(() => {
     generateContent.mockReset();
   });
 
-  it("manda o modelo preenchido e usa os móveis lidos", async () => {
-    generateContent.mockResolvedValue({
-      text: JSON.stringify({
-        executiveSummary: "Resumo da IA.",
-        excludedItems: [],
-        modules: [
-          {
-            name: "Gabinete lido na planta", typology: "BALCAO_BAIXO", widthM: 3.1, heightM: 0.9, depthM: 0.6,
-            sourceTag: "PLANTA", doorsCount: 4, drawersCount: 2, slidingDoorsCount: 0,
-            isWetZone: true, hasCurveCnc: false, hasMiter45: false, ledMeters: 0,
-          },
-        ],
-      }),
-    });
+  it("calcula com as cotas transcritas", async () => {
+    generateContent.mockResolvedValue({ text: JSON.stringify(plantaAceita) });
     const r = await runDluxoInsightRoomAgent(pedido);
+    if (!r.ok) throw new Error(r.motivo);
     const enviado = generateContent.mock.calls[0][0];
-    expect(enviado.model).toBe("modelo-teste");
-    expect(enviado.contents[0].parts[0].text).toContain("Parede principal: 3,80 m.");
+    expect(enviado.contents[0].parts[0].text).toContain("Cozinha ou espaço gourmet");
     expect(enviado.contents[0].parts).toHaveLength(2);
-    expect(r.lidoPelaIa).toBe(true);
-    expect(r.scopeIdentified.includedItems[0].title).toBe("Gabinete lido na planta");
+    expect(r.report.scopeIdentified.includedItems.map((i) => i.dimensionsLabel)).toEqual([
+      "2.40m (L) × 0.90m (A) × 0.60m (P)",
+      "0.70m (L) × 2.40m (A)",
+    ]);
   });
 
-  it("se a IA falhar ou não houver saldo, calcula pelo modelo e diz que não leu", async () => {
-    generateContent.mockRejectedValue(new Error("fora do ar"));
-    const falhou = await runDluxoInsightRoomAgent(pedido);
-    const semSaldo = await runDluxoInsightRoomAgent({ ...pedido, files: [] });
-    expect(generateContent).toHaveBeenCalledTimes(1);
-    for (const r of [falhou, semSaldo]) {
-      expect(r.lidoPelaIa).toBe(false);
-      expect(r.scopeIdentified.includedItems.map((i) => i.title)).toEqual(["Armário de baixo, sob a bancada"]);
+  it("recusa ou falha em vez de estimar", async () => {
+    generateContent.mockResolvedValueOnce({ text: JSON.stringify({ ...plantaAceita, situacao: "NAO_E_PLANTA" }) });
+    expect(await runDluxoInsightRoomAgent(pedido)).toEqual({ ok: false, motivo: "NAO_E_PLANTA" });
+    generateContent.mockResolvedValueOnce({ text: '{"situacao": "ACE' });
+    await expect(runDluxoInsightRoomAgent(pedido)).rejects.toMatchObject({ gastou: true });
+    generateContent.mockRejectedValueOnce(new Error("fora do ar"));
+    await expect(runDluxoInsightRoomAgent(pedido)).rejects.toMatchObject({ gastou: false });
+  });
+});
+
+describe("Conferência das cotas", () => {
+  it("não aceita planta com menos de 3 cotas, mesmo que a IA aceite", () => {
+    expect(conferirPlanta({ ...planta, cotasLidas: ["120", "90"] })).toEqual({ ok: false, motivo: "SEM_COTAS" });
+  });
+
+  it("deixa fora do preço o móvel com cota que não está na planta", () => {
+    const r = conferirPlanta({ ...planta, moveis: [gabinete, { ...torre, larguraCotas: ["85"] }] });
+    expect(r).toMatchObject({ ok: true, semMedida: ["Torre quente"], modulos: [{ name: "Gabinete da pia" }] });
+  });
+
+  it("recusa quando falta medida na maioria dos móveis", () => {
+    const semAltura = { ...torre, alturaCotas: [] };
+    const r = conferirPlanta({ ...planta, moveis: [gabinete, semAltura, semAltura] });
+    expect(r).toEqual({ ok: false, motivo: "SEM_DETALHAMENTO" });
+  });
+
+  it.each([
+    ["M", "2,40", 2.4],
+    ["CM", "240", 2.4],
+    ["CM", "62,5", 0.625],
+    ["MM", "2400", 2.4],
+    ["MM", "2.400", 2.4],
+    ["M", "L = 2.40 m", 2.4],
+  ] as const)("entende %s %s", (unidade, cota, esperado) => {
+    const movel = { ...gabinete, unidade, larguraCotas: [cota], alturaCotas: [cota], profundidadeCotas: [] };
+    const r = conferirPlanta({ ...planta, cotasLidas: [cota, "1", "2"], moveis: [movel] });
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.modulos[0].widthM).toBeCloseTo(esperado, 3);
+  });
+
+  it("não soma texto com dois números nem unidade trocada", () => {
+    for (const cota of ["60x90", "0,60"]) {
+      const movel = { ...gabinete, larguraCotas: [cota] };
+      expect(conferirPlanta({ ...planta, cotasLidas: [cota, "90", "60", "1"], moveis: [movel] }).ok).toBe(false);
     }
   });
 });

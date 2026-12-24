@@ -127,7 +127,6 @@ export function OrcamentoResultado({
   const destaque = faixasTotais.find((f) => f.highlightDluxo);
   const areaTotal = rooms.reduce((s, r) => s + (r.equivalentAreaM2 || 0), 0);
   const ativo = aba > 0 ? rooms[aba - 1] : null;
-  const soCalculo = rooms.some((r) => r.report.lidoPelaIa === false);
   const primeiroNome = clientName.split(" ")[0];
 
   const whatsUrl = `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(
@@ -164,11 +163,8 @@ export function OrcamentoResultado({
         </div>
       )}
 
-      {(soCalculo || avisos.length > 0) && (
+      {avisos.length > 0 && (
         <ul className="mt-8 max-w-3xl space-y-2 text-base text-[#5b5a5c]">
-          {soCalculo && (
-            <li>Calculado com as medidas e os móveis que você informou, sem a leitura do arquivo enviado.</li>
-          )}
           {avisos.map((a) => (
             <li key={a}>{a}</li>
           ))}
@@ -266,6 +262,12 @@ export function OrcamentoResultado({
               {ativo.report.scopeIdentified.excludedItems?.length ? (
                 <p className="mt-5 text-base text-[#5b5a5c]">
                   Fora da marcenaria: {ativo.report.scopeIdentified.excludedItems.join("; ")}.
+                </p>
+              ) : null}
+              {ativo.report.scopeIdentified.withoutDimensions?.length ? (
+                <p className="mt-3 text-base">
+                  Sem largura ou altura na planta, por isso fora do preço:{" "}
+                  {ativo.report.scopeIdentified.withoutDimensions.join("; ")}.
                 </p>
               ) : null}
             </section>

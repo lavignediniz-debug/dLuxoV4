@@ -11,7 +11,7 @@ const jost = localFont({ src: "../../components/novo/jost-latin.woff2", weight: 
 export const metadata: Metadata = {
   title: "dLuxo · Móveis planejados em Salvador, com orçamento grátis",
   description:
-    "Móveis sob medida para o projeto do seu arquiteto. Envie a planta ou o 3D e veja na hora as faixas de preço em Salvador e Litoral Norte. Grátis e sem vendedor.",
+    "Móveis sob medida para o projeto do seu arquiteto. Envie a planta cotada e veja na hora as faixas de preço em Salvador e Litoral Norte. Grátis e sem vendedor.",
 };
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {

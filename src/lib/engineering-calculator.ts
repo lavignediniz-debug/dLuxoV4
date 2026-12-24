@@ -22,7 +22,8 @@ export interface ExtractedModuleInput {
   typology: ModuleTypology;
   widthM: number;
   heightM: number;
-  depthM: number;
+  /** Null quando a planta não traz a profundidade; não entra no preço. */
+  depthM: number | null;
   sourceTag: "PLANTA" | "ANCORA_3D" | "PARAMETRIZADO";
   doorsCount: number;
   drawersCount: number;

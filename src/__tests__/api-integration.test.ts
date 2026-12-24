@@ -1,4 +1,19 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { plantaAceita } from "./planta-exemplo";
+
+vi.mock("@/lib/ai/gemini-client", async (original) => ({
+  ...(await original<typeof import("@/lib/ai/gemini-client")>()),
+  getGeminiClient: () => ({
+    models: {
+      // Só o orçamento manda arquivo; os agentes do Instagram seguem sem IA.
+      generateContent: async ({ model }: { model: string }) => {
+        if (model !== "gemini-3.5-flash-lite") throw new Error("sem IA no teste");
+        return { text: JSON.stringify(plantaAceita) };
+      },
+    },
+  }),
+}));
+
 import JSZip from "jszip";
 import { POST as checkAccessPost } from "@/app/api/insight/check-access/route";
 import { POST as analyzePost } from "@/app/api/insight/analyze/route";
@@ -30,7 +45,7 @@ describe("Integração End-to-End das Rotas DLUXO 2027", () => {
     expect(regJson.cepResult.allowed).toBe(true);
     expect(regJson.quota.allowed).toBe(true);
 
-    // 2. Envio do ambiente no modelo padrão
+    // 2. Envio do ambiente com a planta cotada
     const analyzeReq = new Request("http://localhost:3000/api/insight/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json", cookie: cookies(regRes) },
@@ -43,9 +58,6 @@ describe("Integração End-to-End das Rotas DLUXO 2027", () => {
         whatsappHumanEvalOptIn: true,
         projeto: {
           tipo: "COZINHA_GOURMET",
-          parede: "4,10",
-          altura: "2,70",
-          moveis: ["inferior", "aereo", "torre"],
           acabamento: "UNICOLOR_PREMIUM",
         },
         files: [{ fileName: "cozinha.jpg", mimeType: "image/jpeg", base64Data: "AAAA" }],

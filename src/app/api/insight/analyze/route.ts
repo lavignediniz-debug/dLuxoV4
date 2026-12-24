@@ -17,8 +17,15 @@ import {
 } from "@/lib/orcamento-acesso";
 import { separarArquivos, type ArquivoEnviado } from "@/lib/orcamento-envio";
 import { AMBIENTES, lerModelo } from "@/lib/orcamento-modelo";
-import { reservarUso } from "@/lib/orcamento-uso";
-import { runDluxoInsightRoomAgent } from "@/lib/ai/dluxo-insight-agent";
+import { RECUSAS } from "@/lib/orcamento-planta";
+import { reservarUso, type Teto } from "@/lib/orcamento-uso";
+import { LeituraIndisponivel, runDluxoInsightRoomAgent } from "@/lib/ai/dluxo-insight-agent";
+
+const SEM_LEITURA: Partial<Record<Teto, string>> = {
+  LEITURA_PESSOA: "Você já enviou 3 plantas nos últimos 30 dias. Mande o projeto pelo WhatsApp que a gente continua com você.",
+  LEITURA_INTERNET: "Muitas plantas enviadas desta internet hoje. Tente amanhã ou mande o projeto pelo WhatsApp.",
+  LEITURA_SITE: "Os orçamentos grátis deste mês acabaram. Mande o projeto pelo WhatsApp que a gente continua com você.",
+};
 
 export async function POST(req: Request) {
   try {
@@ -101,7 +108,7 @@ export async function POST(req: Request) {
     });
     if (aceitos.length === 0) {
       return NextResponse.json(
-        { ok: false, error: ["Envie a planta ou a imagem 3D do ambiente.", ...avisos].join(" ") },
+        { ok: false, error: ["Envie a planta cotada com o detalhamento da marcenaria.", ...avisos].join(" ") },
         { status: 400 }
       );
     }
@@ -110,21 +117,23 @@ export async function POST(req: Request) {
       where: { isActive: true },
     });
 
-    // Sem saldo de leitura o cliente não é barrado: o orçamento sai pelo cálculo.
-    const usarIa = await reservarUso({
+    const leitura = await reservarUso({
       LEITURA_PESSOA: user.id,
       LEITURA_INTERNET: chaveInternet(req),
       LEITURA_SITE: "site",
     });
+    if (!leitura.ok) {
+      return NextResponse.json({ ok: false, error: SEM_LEITURA[leitura.teto] }, { status: 429 });
+    }
 
     const roomName = AMBIENTES[modelo.tipo].nome;
-    const report = await runDluxoInsightRoomAgent({
+    const analise = await runDluxoInsightRoomAgent({
       roomName,
       roomType: modelo.tipo,
       constructionStage: constructionStage || "PRE_PINTURA",
       clientNotes: clientNotes?.slice(0, 500),
       modelo,
-      files: usarIa ? aceitos : [],
+      files: aceitos,
       suppliers,
       pricingParams: {
         m2MarcenariaSimples: config.m2MarcenariaSimples,
@@ -136,15 +145,31 @@ export async function POST(req: Request) {
         usefulSheetAreaM2: config.usefulSheetAreaM2,
         regionalMultiplier: cepCheck.regionalMultiplier,
       },
+    }).catch(async (err) => {
+      if (!(err instanceof LeituraIndisponivel)) throw err;
+      if (!err.gastou) await leitura.devolver();
+      return null;
     });
+    if (!analise) {
+      return NextResponse.json(
+        { ok: false, error: "Não conseguimos ler a planta agora. Tente de novo em alguns minutos." },
+        { status: 503 }
+      );
+    }
+    // Planta recusada não gasta o orçamento do mês.
+    if (!analise.ok) {
+      return NextResponse.json(
+        { ok: false, recusada: true, error: RECUSAS[analise.motivo] },
+        { status: 422 }
+      );
+    }
+    const { report } = analise;
 
     const analyzedRoom = {
       roomOrder: 1,
       roomType: modelo.tipo,
       roomName,
       uploadedFilesJson: aceitos.map((f) => ({ fileName: f.fileName, mimeType: f.mimeType })),
-      userAnchorMeters: modelo.parede,
-      scaleConfidence: report.scaleConfidence,
       equivalentAreaM2: report.engineering.equivalentAreaM2,
       complexityFactor: report.engineering.complexityFactor,
       interactiveReportJson: report as unknown as Prisma.InputJsonValue,
