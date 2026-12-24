@@ -135,7 +135,8 @@ describe("DLUXO 2027 — Motor de Engenharia, Guardas de Upload, CEP e CALCME", 
     expect(savingsRatio).toBeGreaterThanOrEqual(0.2);
     expect(savingsRatio).toBeLessThanOrEqual(0.32);
     expect(res.macroEstimate.stainlessHingesWetZone).toBeGreaterThan(0);
-    expect(res.macroEstimate.straightenersPairsApprox).toBeGreaterThan(0);
+    // Só portas de giro aqui: desempenador é para porta de correr.
+    expect(res.macroEstimate.straightenersPairsApprox).toBe(0);
   });
 
   it("gera planilha OpenXML .xlsx válida no padrão exato do CALCME", async () => {

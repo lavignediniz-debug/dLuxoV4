@@ -35,6 +35,7 @@ export interface ExtractedModuleInput {
   ledMeters: number;
   /** Acabamento escrito no projeto para este móvel. Null se não houver. */
   acabamento: FinishCategory | null;
+  /** Vidro ou espelho, com ou sem perfil de alumínio. */
   temPortaDeVidro: boolean;
   temPortaRipada: boolean;
   temMetalon: boolean;
@@ -167,20 +168,17 @@ export function calculateEnvironmentEngineering(
       panelRearFramingM2 += face * 0.3; // Regra DLUXO: +30% engradamento traseiro
     }
 
-    // Regra DLUXO de dobradiças e desempenadores
     if (m.doorsCount > 0) {
       const hingesPerDoor = safeH <= 1.0 ? 2 : safeH <= 1.6 ? 3 : 4;
       const moduleHinges = m.doorsCount * hingesPerDoor;
       totalHinges += moduleHinges;
       if (m.isWetZone) wetZoneHinges += moduleHinges;
-      if (safeH >= 1.6 || m.typology === "PORTA_MIMETIZADA") {
-        straightenerPairs += m.doorsCount;
-      }
     }
 
     if (m.slidingDoorsCount > 0) {
       slidingKits += m.slidingDoorsCount;
-      if (safeH >= 1.8) straightenerPairs += m.slidingDoorsCount;
+      // Desempenador só em porta de correr de MDF: a de giro não precisa (regra do Léo).
+      if (safeH >= 1.8 && !m.temPortaDeVidro) straightenerPairs += m.slidingDoorsCount;
     }
 
     totalDrawerPairs += Math.max(0, m.drawersCount);
@@ -273,7 +271,7 @@ export function calculateEnvironmentEngineering(
       params.m2MarcenariaSimples,
       false,
       "Corte manual básico, MDF comum e ferragens de entrada sem especificação anticorrosiva.",
-      "Alto risco em Salvador: topos ocultos sem fita (incham e mofam), prateleiras 15mm cedendo, sem desempenador e atrasos frequentes."
+      "Alto risco em Salvador: topos ocultos sem fita (incham e mofam), prateleiras 15mm cedendo e atrasos frequentes."
     ),
     makeBand(
       "MEDIA",
@@ -358,7 +356,7 @@ export function calculateEnvironmentEngineering(
   }
   if (straightenerPairs > 0) {
     backstageCalcmeItems.push({
-      material: "Par Desempenador Metálico Embutido p/ Portas Altas (>= 1,60m)",
+      material: "Par Desempenador Metálico Embutido p/ Portas de Correr em MDF",
       quantidade: straightenerPairs,
       unidade: "un",
     });

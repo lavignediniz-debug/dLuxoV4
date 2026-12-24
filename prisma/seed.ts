@@ -288,7 +288,7 @@ async function main() {
         neighborhood: "Pulverizadas em bairros de Salvador e RMS",
         strengths: "Menor desembolso inicial aparente no papel.",
         limitationsVsDluxo:
-          "Deixam topos ocultos sem fita (estufam e mofam na umidade de Salvador), usam prateleiras de 15mm que selam no vão, sem desempenadores e alto risco de atraso.",
+          "Deixam topos ocultos sem fita (estufam e mofam na umidade de Salvador), usam prateleiras de 15mm que selam no vão e alto risco de atraso.",
         typicalPriceDeltaPct: -36,
       },
     ],
@@ -318,13 +318,13 @@ async function main() {
         section: "PORTFOLIO",
         title: "Suíte Master & Closet Integrado em U",
         slug: "suite-master-closet-integrado",
-        subtitle: "MDF Areia 18mm integral, portas altas de 2,47m com desempenadores ocultos, penteadeira com vidro temperado e passagem suspensa amortecida.",
+        subtitle: "MDF Areia 18mm integral, portas altas de 2,47m, penteadeira com vidro temperado e passagem suspensa amortecida.",
         category: "Suítes & Closets",
         bodyJson: {
           area: "22,0 m²",
           location: "Horto Florestal — Salvador/BA",
           highlights: [
-            "Portas piso-teto de 2,47m estabilizadas com desempenadores embutidos",
+            "Portas piso-teto de 2,47m",
             "Corrediças invisíveis de extração total e divisórias aveludadas para joias",
             "Divisória arquitetônica com engradamento traseiro anti-umidade (+30%)",
           ],
