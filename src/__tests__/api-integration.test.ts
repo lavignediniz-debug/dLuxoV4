@@ -54,11 +54,10 @@ describe("Integração End-to-End das Rotas DLUXO 2027", () => {
         obraNeighborhood: "Caminho das Árvores",
         constructionStage: "PRE_PINTURA",
         architectName: "Studio Arquitetura Bahia",
-        clientNotes: "Apartamento novo, quero WFP na cozinha e otimizar quarto 2",
+        clientNotes: "Apartamento novo, quero otimizar quarto 2",
         whatsappHumanEvalOptIn: true,
         projeto: {
           tipo: "COZINHA_GOURMET",
-          acabamento: "UNICOLOR_PREMIUM",
         },
         files: [{ fileName: "cozinha.jpg", mimeType: "image/jpeg", base64Data: "AAAA" }],
       }),

@@ -1,4 +1,4 @@
-import type { ExtractedModuleInput } from "@/lib/engineering-calculator";
+import type { ExtractedModuleInput, FinishCategory } from "@/lib/engineering-calculator";
 
 /** Por que uma planta foi recusada, com a mensagem que o cliente lê. */
 export const RECUSAS = {
@@ -6,6 +6,8 @@ export const RECUSAS = {
   SEM_COTAS: "A planta está sem as medidas escritas. Peça ao seu arquiteto a versão cotada.",
   SEM_DETALHAMENTO:
     "Faltou o detalhamento da marcenaria: as vistas dos móveis, com largura e altura escritas.",
+  SEM_ACABAMENTO:
+    "O projeto não diz o acabamento dos móveis. Peça ao seu arquiteto a versão com os materiais escritos, como “MDF branco” ou “MDF carvalho”.",
   OUTRO_AMBIENTE: "Não encontramos na planta o ambiente que você escolheu. Confira o ambiente ou envie a página certa.",
   ILEGIVEL: "Não conseguimos ler as medidas. Envie o PDF original, sem ser foto da tela ou do papel.",
 } as const;
@@ -14,19 +16,43 @@ export type MotivoRecusa = keyof typeof RECUSAS;
 
 export type Unidade = "M" | "CM" | "MM";
 
+/** Acabamento como o projeto escreve. Sem indicação, não se supõe nenhum. */
+export const ACABAMENTOS_LIDOS = {
+  MDF_BRANCO: "BASICO_TX",
+  MDF_LISO: "UNICOLOR_PREMIUM",
+  MDF_MADEIRADO: "MADEIRADO",
+  LACA: "ESPECIAL_LAMINA_LACA",
+  LAMINA_NATURAL: "LAMINA_NATURAL",
+  NAO_INFORMADO: null,
+} satisfies Record<string, FinishCategory | null>;
+
 /** Móvel como a IA o encontrou: só o texto das cotas, nunca uma medida calculada por ela. */
 export interface MovelLido
-  extends Omit<ExtractedModuleInput, "widthM" | "heightM" | "depthM" | "sourceTag"> {
+  extends Omit<ExtractedModuleInput, "widthM" | "heightM" | "depthM" | "sourceTag" | "acabamento"> {
   larguraCotas: string[];
   alturaCotas: string[];
   profundidadeCotas: string[];
   /** Pode mudar no mesmo projeto: planta em metros, detalhe em centímetros. */
   unidade: Unidade;
+  acabamento: keyof typeof ACABAMENTOS_LIDOS;
+  /** O material copiado do projeto, como "MDF Carvalho Hanover". Vazio se não houver. */
+  material: string;
+  /** Códigos das legendas do projeto que falam deste móvel. */
+  legendas: string[];
 }
+
+/** Texto do projeto que aponta para um móvel sob medida. */
+export interface Legenda {
+  codigo: string;
+  texto: string;
+}
+
+export type ModuloConferido = ExtractedModuleInput & { material: string };
 
 export interface PlantaLida {
   situacao: "ACEITA" | MotivoRecusa;
   cotasLidas: string[];
+  legendas: Legenda[];
   moveis: MovelLido[];
 }
 
@@ -35,8 +61,9 @@ const COTAS_MINIMAS = 3;
 
 /** O número escrito numa cota, como "2.40" em "2,40 m". Null se não houver um só número. */
 function numeroDaCota(texto: string): string | null {
-  const numeros = texto.replace(/,/g, ".").match(/\d+(?:\.\d+)?/g);
-  return numeros?.length === 1 ? numeros[0] : null;
+  const numeros = texto.replace(/,/g, ".").match(/\d+(?:\.\d+)?|\.\d+/g);
+  // Muito arquiteto escreve ".85" no lugar de "0.85".
+  return numeros?.length === 1 ? numeros[0].replace(/^\./, "0.") : null;
 }
 
 function emMetros(numero: string, unidade: Unidade): number {
@@ -56,20 +83,24 @@ function medir(cotas: string[], lidas: Set<string>, unidade: Unidade, maximo: nu
 /**
  * Confere a leitura da IA e calcula as medidas aqui, só com cotas escritas na
  * planta. Móvel sem largura ou altura cotada não entra na conta; se faltar na
- * maioria, a planta é recusada.
+ * maioria, a planta é recusada. O mesmo vale para o acabamento: sem ele escrito
+ * em pelo menos metade dos móveis, não há orçamento.
  */
 export function conferirPlanta(
   planta: PlantaLida
-): { ok: true; modulos: ExtractedModuleInput[]; semMedida: string[] } | { ok: false; motivo: MotivoRecusa } {
+): { ok: true; modulos: ModuloConferido[]; semMedida: string[]; semMovel: string[] } | { ok: false; motivo: MotivoRecusa } {
   if (planta.situacao !== "ACEITA") return { ok: false, motivo: planta.situacao };
 
   const cotas = planta.cotasLidas.map(numeroDaCota).filter((n) => n !== null);
   if (cotas.length < COTAS_MINIMAS) return { ok: false, motivo: "SEM_COTAS" };
   const lidas = new Set(cotas);
 
-  const modulos: ExtractedModuleInput[] = [];
+  const modulos: ModuloConferido[] = [];
   const semMedida: string[] = [];
-  for (const { larguraCotas, alturaCotas, profundidadeCotas, unidade, ...movel } of planta.moveis) {
+  const usadas = new Set<string>();
+  for (const lido of planta.moveis) {
+    const { larguraCotas, alturaCotas, profundidadeCotas, unidade, legendas, acabamento, ...movel } = lido;
+    legendas.forEach((codigo) => usadas.add(codigo));
     const widthM = medir(larguraCotas, lidas, unidade, 14);
     const heightM = medir(alturaCotas, lidas, unidade, 6.5);
     if (widthM === null || heightM === null) {
@@ -77,10 +108,22 @@ export function conferirPlanta(
       continue;
     }
     const depthM = medir(profundidadeCotas, lidas, unidade, 3);
-    modulos.push({ ...movel, widthM, heightM, depthM, sourceTag: "PLANTA" });
+    modulos.push({
+      ...movel,
+      acabamento: movel.material.trim() ? ACABAMENTOS_LIDOS[acabamento] : null,
+      widthM,
+      heightM,
+      depthM,
+      sourceTag: "PLANTA",
+    });
   }
   if (modulos.length === 0 || semMedida.length > modulos.length) {
     return { ok: false, motivo: "SEM_DETALHAMENTO" };
   }
-  return { ok: true, modulos, semMedida };
+  if (modulos.filter((m) => m.acabamento).length * 2 < modulos.length) {
+    return { ok: false, motivo: "SEM_ACABAMENTO" };
+  }
+  // Legenda que nenhum móvel usou: a IA leu o texto e esqueceu a peça.
+  const semMovel = planta.legendas.filter((l) => !usadas.has(l.codigo)).map((l) => l.texto);
+  return { ok: true, modulos, semMedida, semMovel };
 }

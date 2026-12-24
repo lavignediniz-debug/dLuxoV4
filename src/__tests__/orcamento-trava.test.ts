@@ -33,7 +33,7 @@ const entrar = (whatsappPhone: string, email: string, cookie = "") =>
 const cookieDe = (res: Response) =>
   res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 
-const projeto = { tipo: "COZINHA_GOURMET", acabamento: "MADEIRADO" };
+const projeto = { tipo: "COZINHA_GOURMET" };
 const pedido = {
   obraCep: "41820420",
   constructionStage: "PRE_PINTURA",
@@ -191,7 +191,6 @@ describe("Trava do orçamento grátis", () => {
 
 describe("Formulário do orçamento", () => {
   it.each([
-    ["acabamento", ""],
     ["tipo", ""],
     ["tipo", "constructor"],
   ])("recusa %s = %j", (chave, valor) => {
