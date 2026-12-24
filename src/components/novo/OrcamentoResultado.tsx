@@ -127,7 +127,7 @@ export function OrcamentoResultado({
   const destaque = faixasTotais.find((f) => f.highlightDluxo);
   const areaTotal = rooms.reduce((s, r) => s + (r.equivalentAreaM2 || 0), 0);
   const ativo = aba > 0 ? rooms[aba - 1] : null;
-  const semMedida = rooms.filter((r) => r.report.needsScaleAnchor).map((r) => r.roomName);
+  const soCalculo = rooms.some((r) => r.report.lidoPelaIa === false);
   const primeiroNome = clientName.split(" ")[0];
 
   const whatsUrl = `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(
@@ -164,10 +164,10 @@ export function OrcamentoResultado({
         </div>
       )}
 
-      {(semMedida.length > 0 || avisos.length > 0) && (
+      {(soCalculo || avisos.length > 0) && (
         <ul className="mt-8 max-w-3xl space-y-2 text-base text-[#5b5a5c]">
-          {semMedida.length > 0 && (
-            <li>Sem medida confirmada em {semMedida.join(", ")}: ali os valores são menos precisos.</li>
+          {soCalculo && (
+            <li>Calculado com as medidas e os móveis que você informou, sem a leitura do arquivo enviado.</li>
           )}
           {avisos.map((a) => (
             <li key={a}>{a}</li>
@@ -199,7 +199,9 @@ export function OrcamentoResultado({
               As 5 faixas do mercado de Salvador
             </h2>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#5b5a5c]">
-              Soma de todos os ambientes. Clique em cada ambiente acima para ver os detalhes.
+              {rooms.length > 1
+                ? "Soma de todos os ambientes. Clique em cada ambiente acima para ver os detalhes."
+                : `Clique em ${rooms[0]?.roomName ?? "ambiente"} acima para ver os detalhes.`}
             </p>
             <div className="mt-8">
               <ListaFaixas faixas={faixasTotais} />

@@ -5,17 +5,25 @@ import {
   checkCepCoverage,
   checkMonthlyQuotaEligibility,
 } from "@/lib/cep-guard";
-import { emParalelo, separarEnvio, type AmbienteEnviado } from "@/lib/orcamento-envio";
+import {
+  COOKIE_PEDIDO,
+  COOKIE_RESULTADO,
+  VALIDADE_RESULTADO,
+  assinar,
+  chaveInternet,
+  conferir,
+  lerCookie,
+  opcoesCookie,
+} from "@/lib/orcamento-acesso";
+import { separarArquivos, type ArquivoEnviado } from "@/lib/orcamento-envio";
+import { AMBIENTES, lerModelo } from "@/lib/orcamento-modelo";
+import { reservarUso } from "@/lib/orcamento-uso";
 import { runDluxoInsightRoomAgent } from "@/lib/ai/dluxo-insight-agent";
-
-// Ambientes lidos pela IA ao mesmo tempo: mais rápido sem estourar a memória.
-const LEITURAS_SIMULTANEAS = 4;
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const {
-      userId,
       obraCep,
       obraNeighborhood,
       constructionStage,
@@ -24,10 +32,9 @@ export async function POST(req: Request) {
       leadSourceChannel,
       referringArchitect,
       whatsappHumanEvalOptIn,
-      rooms,
-      aceitarEstimativa,
+      projeto,
+      files,
     } = body as {
-      userId: string;
       obraCep: string;
       obraNeighborhood?: string;
       constructionStage: string;
@@ -36,22 +43,22 @@ export async function POST(req: Request) {
       leadSourceChannel?: string;
       referringArchitect?: string;
       whatsappHumanEvalOptIn?: boolean;
-      rooms: AmbienteEnviado[];
-      aceitarEstimativa?: boolean;
+      projeto?: Record<string, unknown>;
+      files?: ArquivoEnviado[];
     };
 
-    if (!Array.isArray(rooms) || rooms.length === 0) {
-      return NextResponse.json(
-        { ok: false, error: "Envie pelo menos um ambiente." },
-        { status: 400 }
-      );
+    const preenchimento = lerModelo(projeto ?? {});
+    if (!preenchimento.ok) {
+      return NextResponse.json({ ok: false, error: preenchimento.erro }, { status: 400 });
     }
+    const { modelo } = preenchimento;
 
-    const user = await prisma.user.findUnique({ where: { id: userId } });
+    const userId = conferir("pedido", lerCookie(req, COOKIE_PEDIDO));
+    const user = userId ? await prisma.user.findUnique({ where: { id: userId } }) : null;
     if (!user) {
       return NextResponse.json(
-        { ok: false, error: "Sessão de cliente não encontrada." },
-        { status: 404 }
+        { ok: false, error: "Seu acesso venceu. Volte ao passo 1 e informe seus dados de novo." },
+        { status: 401 }
       );
     }
 
@@ -87,14 +94,14 @@ export async function POST(req: Request) {
       throw new Error("Configuração base de preços não encontrada.");
     }
 
-    const { aceitos, avisos } = await separarEnvio(rooms, {
+    const { aceitos, avisos } = await separarArquivos(Array.isArray(files) ? files : [], {
       maxFileSizeMb: config.maxFileSizeMb,
       maxPdfPagesPerRoom: config.maxPdfPagesPerRoom,
       maxTotalPdfPages: config.maxTotalPdfPages,
     });
     if (aceitos.length === 0) {
       return NextResponse.json(
-        { ok: false, error: `Não conseguimos usar nenhum arquivo. ${avisos.join(" ")}` },
+        { ok: false, error: ["Envie a planta ou a imagem 3D do ambiente.", ...avisos].join(" ") },
         { status: 400 }
       );
     }
@@ -102,65 +109,48 @@ export async function POST(req: Request) {
     const suppliers = await prisma.supplierCatalogItem.findMany({
       where: { isActive: true },
     });
-    const competitors = await prisma.competitorProfile.findMany({
-      where: { isActive: true },
+
+    // Sem saldo de leitura o cliente não é barrado: o orçamento sai pelo cálculo.
+    const usarIa = await reservarUso({
+      LEITURA_PESSOA: user.id,
+      LEITURA_INTERNET: chaveInternet(req),
+      LEITURA_SITE: "site",
     });
 
-    const reports = await emParalelo(aceitos, LEITURAS_SIMULTANEAS, (room) =>
-      runDluxoInsightRoomAgent({
-        roomName: room.roomName || `Ambiente ${room.indice + 1}`,
-        roomType: room.roomType || "COZINHA_GOURMET",
-        constructionStage: constructionStage || "PRE_PINTURA",
-        clientNotes,
-        userAnchorMeters: room.userAnchorMeters,
-        files: room.files,
-        suppliers,
-        competitors,
-        pricingParams: {
-          m2MarcenariaSimples: config.m2MarcenariaSimples,
-          m2MarcenariaMedia: config.m2MarcenariaMedia,
-          m2DluxoAltoPadrao: config.m2DluxoAltoPadrao,
-          m2LojaModuladoPadrao: config.m2LojaModuladoPadrao,
-          m2LojaModuladoAltoPadrao: config.m2LojaModuladoAltoPadrao,
-          bandSpreadPct: config.bandSpreadPct,
-          usefulSheetAreaM2: config.usefulSheetAreaM2,
-          regionalMultiplier: cepCheck.regionalMultiplier,
-        },
-      })
-    );
-
-    // Pergunta as medidas que faltam de uma vez só. Quem não souber segue com
-    // uma estimativa mais aberta, sinalizada no resultado.
-    if (!aceitarEstimativa) {
-      const anchors = reports.flatMap((report, i) =>
-        report.needsScaleAnchor
-          ? [{ roomIndex: aceitos[i].indice, question: report.anchorPromptQuestion }]
-          : []
-      );
-      if (anchors.length > 0) {
-        return NextResponse.json({ ok: false, needsScaleAnchor: true, anchors });
-      }
-    }
-
-    const analyzedRooms = aceitos.map((room, i) => {
-      const report = reports[i];
-      return {
-        roomOrder: i + 1,
-        roomType: room.roomType || "COZINHA_GOURMET",
-        roomName: room.roomName || `Ambiente ${room.indice + 1}`,
-        uploadedFilesJson: room.files.map((f) => ({
-          fileName: f.fileName,
-          mimeType: f.mimeType,
-        })),
-        userAnchorMeters: room.userAnchorMeters ?? null,
-        scaleConfidence: report.scaleConfidence,
-        equivalentAreaM2: report.engineering.equivalentAreaM2,
-        complexityFactor: report.engineering.complexityFactor,
-        interactiveReportJson: report as unknown as Prisma.InputJsonValue,
-        backstageCalcmeItemsJson: report.engineering
-          .backstageCalcmeItems as unknown as Prisma.InputJsonValue,
-      };
+    const roomName = AMBIENTES[modelo.tipo].nome;
+    const report = await runDluxoInsightRoomAgent({
+      roomName,
+      roomType: modelo.tipo,
+      constructionStage: constructionStage || "PRE_PINTURA",
+      clientNotes: clientNotes?.slice(0, 500),
+      modelo,
+      files: usarIa ? aceitos : [],
+      suppliers,
+      pricingParams: {
+        m2MarcenariaSimples: config.m2MarcenariaSimples,
+        m2MarcenariaMedia: config.m2MarcenariaMedia,
+        m2DluxoAltoPadrao: config.m2DluxoAltoPadrao,
+        m2LojaModuladoPadrao: config.m2LojaModuladoPadrao,
+        m2LojaModuladoAltoPadrao: config.m2LojaModuladoAltoPadrao,
+        bandSpreadPct: config.bandSpreadPct,
+        usefulSheetAreaM2: config.usefulSheetAreaM2,
+        regionalMultiplier: cepCheck.regionalMultiplier,
+      },
     });
+
+    const analyzedRoom = {
+      roomOrder: 1,
+      roomType: modelo.tipo,
+      roomName,
+      uploadedFilesJson: aceitos.map((f) => ({ fileName: f.fileName, mimeType: f.mimeType })),
+      userAnchorMeters: modelo.parede,
+      scaleConfidence: report.scaleConfidence,
+      equivalentAreaM2: report.engineering.equivalentAreaM2,
+      complexityFactor: report.engineering.complexityFactor,
+      interactiveReportJson: report as unknown as Prisma.InputJsonValue,
+      backstageCalcmeItemsJson: report.engineering
+        .backstageCalcmeItems as unknown as Prisma.InputJsonValue,
+    };
 
     // Persistência transacional real no banco antes de retornar confirmação
     const session = await prisma.$transaction(async (tx) => {
@@ -169,7 +159,7 @@ export async function POST(req: Request) {
           userId: user.id,
           obraCep: cepCheck.normalizedCep,
           obraCity: cepCheck.city || "Salvador",
-          obraNeighborhood: obraNeighborhood || "Caminho das Árvores / Salvador",
+          obraNeighborhood: obraNeighborhood || null,
           constructionStage: constructionStage || "PRE_PINTURA",
           architectName: architectName || null,
           clientNotes: clientNotes || null,
@@ -178,7 +168,7 @@ export async function POST(req: Request) {
           whatsappHumanEvalOptIn: Boolean(whatsappHumanEvalOptIn),
           status: "COMPLETED",
           rooms: {
-            create: analyzedRooms,
+            create: [analyzedRoom],
           },
         },
       });
@@ -194,11 +184,13 @@ export async function POST(req: Request) {
       return created;
     });
 
-    return NextResponse.json({
-      ok: true,
-      sessionId: session.id,
-      avisos,
-    });
+    const resposta = NextResponse.json({ ok: true, sessionId: session.id, avisos });
+    resposta.cookies.set(
+      COOKIE_RESULTADO,
+      assinar("resultado", session.id, VALIDADE_RESULTADO),
+      opcoesCookie(VALIDADE_RESULTADO)
+    );
+    return resposta;
   } catch (err) {
     return NextResponse.json(
       {

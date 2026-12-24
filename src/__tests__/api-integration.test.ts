@@ -6,7 +6,7 @@ import { GET as calcmeGet } from "@/app/api/admin/calcme/[sessionId]/route";
 import { POST as instaPost } from "@/app/api/admin/instagram/route";
 
 describe("Integração End-to-End das Rotas DLUXO 2027", () => {
-  it("executa jornada completa: CEP Salvador -> Cadastro -> Diagnóstico 2 Ambientes -> Exportação CALCME .xlsx -> Agentes Instagram", async () => {
+  it("executa jornada completa: CEP Salvador -> Cadastro -> Orçamento -> Exportação CALCME .xlsx -> Agentes Instagram", async () => {
     const uniquePhone = `7199${Math.floor(1000000 + Math.random() * 8999999)}`;
     const uniqueEmail = `teste.${Date.now()}@dluxo.com.br`;
 
@@ -24,36 +24,31 @@ describe("Integração End-to-End das Rotas DLUXO 2027", () => {
     });
     const regRes = await checkAccessPost(regReq);
     const regJson = await regRes.json();
+    const cookies = (res: Response) =>
+      res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
     expect(regJson.ok).toBe(true);
     expect(regJson.cepResult.allowed).toBe(true);
     expect(regJson.quota.allowed).toBe(true);
 
-    // 2. Envio de 2 ambientes para diagnóstico 100% web no site
+    // 2. Envio do ambiente no modelo padrão
     const analyzeReq = new Request("http://localhost:3000/api/insight/analyze", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", cookie: cookies(regRes) },
       body: JSON.stringify({
-        userId: regJson.user.id,
         obraCep: "41820420",
         obraNeighborhood: "Caminho das Árvores",
         constructionStage: "PRE_PINTURA",
         architectName: "Studio Arquitetura Bahia",
         clientNotes: "Apartamento novo, quero WFP na cozinha e otimizar quarto 2",
         whatsappHumanEvalOptIn: true,
-        rooms: [
-          {
-            roomName: "Cozinha Gourmet Integrada",
-            roomType: "COZINHA_GOURMET",
-            userAnchorMeters: 4.1,
-            files: [],
-          },
-          {
-            roomName: "Suíte Master & Closet",
-            roomType: "SUITE_CLOSET",
-            userAnchorMeters: 3.6,
-            files: [],
-          },
-        ],
+        projeto: {
+          tipo: "COZINHA_GOURMET",
+          parede: "4,10",
+          altura: "2,70",
+          moveis: ["inferior", "aereo", "torre"],
+          acabamento: "UNICOLOR_PREMIUM",
+        },
+        files: [{ fileName: "cozinha.jpg", mimeType: "image/jpeg", base64Data: "AAAA" }],
       }),
     });
 
@@ -66,7 +61,7 @@ describe("Integração End-to-End das Rotas DLUXO 2027", () => {
     const secondTryRes = await checkAccessPost(
       new Request("http://localhost:3000/api/insight/check-access", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", cookie: cookies(analyzeRes) },
         body: JSON.stringify({
           action: "REGISTER_ACCESS",
           cep: "41820-420",

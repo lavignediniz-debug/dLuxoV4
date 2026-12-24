@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PDFDocument } from "pdf-lib";
+import { linkWhatsApp } from "@/components/novo/contato";
 import { PdfPageSelectorModal } from "@/components/insight/PdfPageSelectorModal";
 import {
   avisoErro,
@@ -13,15 +14,15 @@ import {
   titulo,
 } from "@/components/novo/estilo";
 import {
-  AMBIENTES_POR_ENVIO,
-  ARQUIVOS_POR_AMBIENTE,
+  ARQUIVOS_POR_ORCAMENTO,
   LIMITE_ARQUIVO_MB,
   LIMITE_TOTAL_MB,
   PAGINAS_POR_PDF,
 } from "@/lib/orcamento-limites";
+import { ACABAMENTOS, AMBIENTES, lerModelo, type TipoAmbiente } from "@/lib/orcamento-modelo";
 import { reduzirImagem } from "@/lib/reduzir-imagem";
 
-interface ArquivoAmbiente {
+interface Arquivo {
   fileName: string;
   mimeType: string;
   sizeMb: number;
@@ -29,27 +30,17 @@ interface ArquivoAmbiente {
   base64Data: string;
 }
 
-interface Ambiente {
-  id: number;
-  roomName: string;
-  roomType: string;
-  userAnchorMeters: string;
-  files: ArquivoAmbiente[];
-}
-
-const TIPOS = [
-  ["COZINHA_GOURMET", "Cozinha ou espaço gourmet"],
-  ["LIVING_SALA_HALL", "Sala, home theater ou hall"],
-  ["SUITE_CLOSET", "Quarto, suíte ou closet"],
-  ["BANHEIRO_LAVABO", "Banheiro ou lavabo"],
-  ["LAVANDERIA_SERVICO", "Lavanderia ou área de serviço"],
-] as const;
-
 const ESTAGIOS = [
   ["PLANTA", "Ainda no projeto"],
   ["OBRA_BRUTA", "Obra em andamento"],
   ["PRE_PINTURA", "Gesso e pedras prontos, antes da pintura"],
   ["PRONTA", "Imóvel pronto ou entregue"],
+] as const;
+
+const MEDIDAS = [
+  { id: "parede", nome: "Parede principal", exemplo: "Ex.: 3,80" },
+  { id: "altura", nome: "Altura até o teto", exemplo: "Ex.: 2,60" },
+  { id: "segundaParede", nome: "Segunda parede (opcional)", exemplo: "Se for em L. Ex.: 2,40" },
 ] as const;
 
 const CURIOSIDADES = [
@@ -76,17 +67,9 @@ const emMb = (bytes: number) => Number((bytes / MB).toFixed(2));
 const exibirMb = (mb: number) =>
   mb < 0.1 ? "menos de 0,1 MB" : `${mb.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB`;
 
-const novoAmbiente = (n: number): Ambiente => ({
-  id: n,
-  roomName: n === 1 ? "Cozinha" : `Ambiente ${n}`,
-  roomType: n === 1 ? "COZINHA_GOURMET" : "SUITE_CLOSET",
-  userAnchorMeters: "",
-  files: [],
-});
-
 export default function OrcamentoEnviar() {
   const router = useRouter();
-  const [usuario, setUsuario] = useState<{ userId: string; name: string; cep: string; city: string } | null>(
+  const [usuario, setUsuario] = useState<{ name: string; cep: string; city: string } | null>(
     null
   );
 
@@ -95,18 +78,21 @@ export default function OrcamentoEnviar() {
   const [arquiteto, setArquiteto] = useState("");
   const [desejos, setDesejos] = useState("");
   const [querAvaliacaoHumana, setQuerAvaliacaoHumana] = useState(false);
-  const [ambientes, setAmbientes] = useState<Ambiente[]>([novoAmbiente(1)]);
+  const [tipo, setTipo] = useState<TipoAmbiente>("COZINHA_GOURMET");
+  const [parede, setParede] = useState("");
+  const [segundaParede, setSegundaParede] = useState("");
+  const [altura, setAltura] = useState("");
+  const [moveis, setMoveis] = useState<string[]>([]);
+  const [acabamento, setAcabamento] = useState("");
+
+  const [arquivos, setArquivos] = useState<Arquivo[]>([]);
   // Espelho síncrono: vários arquivos são anexados em sequência antes de a tela atualizar.
-  const ambientesRef = useRef(ambientes);
-  const proximoId = useRef(2);
+  const arquivosRef = useRef(arquivos);
 
   const [pdfsGrandes, setPdfsGrandes] = useState<
-    { ambienteId: number; fileName: string; pageCount: number; rawBytes: Uint8Array }[]
+    { fileName: string; pageCount: number; rawBytes: Uint8Array }[]
   >([]);
-  const [perguntas, setPerguntas] = useState<
-    { ambienteId: number; nome: string; question: string; valor: string }[]
-  >([]);
-  const [foraDoEnvio, setForaDoEnvio] = useState<{ ambienteId: number; motivo: string }[]>([]);
+  const [foraDoEnvio, setForaDoEnvio] = useState<string[]>([]);
   const [preparando, setPreparando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
@@ -127,48 +113,32 @@ export default function OrcamentoEnviar() {
     return () => clearInterval(t);
   }, [enviando]);
 
-  const mudarAmbientes = (fn: (atual: Ambiente[]) => Ambiente[]) => {
-    ambientesRef.current = fn(ambientesRef.current);
-    setAmbientes(ambientesRef.current);
+  const mudarArquivos = (novos: Arquivo[]) => {
+    arquivosRef.current = novos;
+    setArquivos(novos);
   };
 
-  const atualizar = (id: number, parcial: Partial<Ambiente>) =>
-    mudarAmbientes((atual) => atual.map((a) => (a.id === id ? { ...a, ...parcial } : a)));
+  const deixarDeFora = (motivo: string) => setForaDoEnvio((atual) => [...atual, motivo]);
 
-  const adicionarAmbiente = () => {
-    const id = proximoId.current++;
-    mudarAmbientes((atual) => [...atual, novoAmbiente(id)]);
-  };
-
-  const removerArquivo = (id: number, fIdx: number) =>
-    mudarAmbientes((atual) =>
-      atual.map((a) => (a.id === id ? { ...a, files: a.files.filter((_, j) => j !== fIdx) } : a))
-    );
-
-  const deixarDeFora = (ambienteId: number, motivo: string) =>
-    setForaDoEnvio((atual) => [...atual, { ambienteId, motivo }]);
-
-  const anexar = (id: number, fileName: string, mimeType: string, bytes: Uint8Array, pageCount?: number) => {
+  const anexar = (fileName: string, mimeType: string, bytes: Uint8Array, pageCount?: number) => {
     const sizeMb = emMb(bytes.byteLength);
-    const ambiente = ambientesRef.current.find((a) => a.id === id);
-    if (!ambiente) return;
-    const totalMb = ambientesRef.current.flatMap((a) => a.files).reduce((s, f) => s + f.sizeMb, 0);
+    const atuais = arquivosRef.current;
+    const totalMb = atuais.reduce((s, f) => s + f.sizeMb, 0);
 
     if (sizeMb > LIMITE_ARQUIVO_MB) {
-      deixarDeFora(id, `"${fileName}" ficou com ${exibirMb(sizeMb)}. O limite é ${LIMITE_ARQUIVO_MB} MB por arquivo.`);
-    } else if (ambiente.files.length >= ARQUIVOS_POR_AMBIENTE) {
-      deixarDeFora(id, `"${fileName}": usamos até ${ARQUIVOS_POR_AMBIENTE} arquivos por ambiente.`);
+      deixarDeFora(`"${fileName}" ficou com ${exibirMb(sizeMb)}. O limite é ${LIMITE_ARQUIVO_MB} MB por arquivo.`);
+    } else if (atuais.length >= ARQUIVOS_POR_ORCAMENTO) {
+      deixarDeFora(`"${fileName}": usamos até ${ARQUIVOS_POR_ORCAMENTO} arquivos.`);
     } else if (totalMb + sizeMb > LIMITE_TOTAL_MB) {
-      deixarDeFora(id, `"${fileName}": somando tudo, o envio passaria de ${LIMITE_TOTAL_MB} MB.`);
+      deixarDeFora(`"${fileName}": somando tudo, o envio passaria de ${LIMITE_TOTAL_MB} MB.`);
     } else {
-      const arquivo = { fileName, mimeType, sizeMb, pageCount, base64Data: uint8ToBase64(bytes) };
-      atualizar(id, { files: [...ambiente.files, arquivo] });
+      mudarArquivos([...atuais, { fileName, mimeType, sizeMb, pageCount, base64Data: uint8ToBase64(bytes) }]);
     }
   };
 
-  const prepararPdf = async (id: number, file: File) => {
+  const prepararPdf = async (file: File) => {
     if (file.size > PDF_MAXIMO_PARA_ABRIR_MB * MB) {
-      deixarDeFora(id, `"${file.name}" tem ${exibirMb(emMb(file.size))}. Envie só as páginas da planta.`);
+      deixarDeFora(`"${file.name}" tem ${exibirMb(emMb(file.size))}. Envie só as páginas da planta.`);
       return;
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -178,29 +148,29 @@ export default function OrcamentoEnviar() {
     if (paginas > PAGINAS_POR_PDF || (pesado && paginas > 1)) {
       setPdfsGrandes((fila) => [
         ...fila,
-        { ambienteId: id, fileName: file.name, pageCount: paginas, rawBytes: bytes },
+        { fileName: file.name, pageCount: paginas, rawBytes: bytes },
       ]);
       return;
     }
-    anexar(id, file.name, "application/pdf", bytes, paginas);
+    anexar(file.name, "application/pdf", bytes, paginas);
   };
 
-  const escolherArquivos = async (id: number, lista: File[]) => {
+  const escolherArquivos = async (lista: File[]) => {
     if (lista.length === 0) return;
     setError("");
-    setForaDoEnvio((atual) => atual.filter((f) => f.ambienteId !== id));
+    setForaDoEnvio([]);
     setPreparando(true);
     try {
       for (const file of lista) {
         try {
           if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
-            await prepararPdf(id, file);
+            await prepararPdf(file);
           } else {
             const imagem = await reduzirImagem(file);
-            anexar(id, file.name, imagem.type, new Uint8Array(await imagem.arrayBuffer()));
+            anexar(file.name, imagem.type, new Uint8Array(await imagem.arrayBuffer()));
           }
         } catch {
-          deixarDeFora(id, `Não conseguimos abrir "${file.name}". Tente em PDF, JPG ou PNG.`);
+          deixarDeFora(`Não conseguimos abrir "${file.name}". Tente em PDF, JPG ou PNG.`);
         }
       }
     } finally {
@@ -208,11 +178,16 @@ export default function OrcamentoEnviar() {
     }
   };
 
-  const enviar = async (aceitarEstimativa = false) => {
+  const enviar = async () => {
     if (!usuario) return;
-    const comArquivo = ambientesRef.current.filter((a) => a.files.length > 0);
-    if (comArquivo.length === 0) {
-      setError("Envie pelo menos uma planta ou imagem 3D.");
+    const projeto = { tipo, parede, segundaParede, altura, moveis, acabamento };
+    const preenchimento = lerModelo(projeto);
+    if (!preenchimento.ok) {
+      setError(preenchimento.erro);
+      return;
+    }
+    if (arquivosRef.current.length === 0) {
+      setError("Envie a planta ou a imagem 3D do ambiente.");
       return;
     }
     setEnviando(true);
@@ -222,7 +197,6 @@ export default function OrcamentoEnviar() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userId: usuario.userId,
           obraCep: usuario.cep,
           obraNeighborhood: bairro,
           constructionStage: estagio,
@@ -231,28 +205,15 @@ export default function OrcamentoEnviar() {
           leadSourceChannel: sessionStorage.getItem("dluxo_lead_channel") || "DIRETO_SITE",
           referringArchitect: sessionStorage.getItem("dluxo_ref_architect") || undefined,
           whatsappHumanEvalOptIn: querAvaliacaoHumana,
-          aceitarEstimativa,
-          rooms: comArquivo.map((a) => ({
-            roomName: a.roomName,
-            roomType: a.roomType,
-            userAnchorMeters: a.userAnchorMeters ? Number(a.userAnchorMeters) : undefined,
-            files: a.files.map((f) => ({ fileName: f.fileName, mimeType: f.mimeType, base64Data: f.base64Data })),
+          projeto,
+          files: arquivosRef.current.map(({ fileName, mimeType, base64Data }) => ({
+            fileName,
+            mimeType,
+            base64Data,
           })),
         }),
       });
       const data = await res.json();
-      if (data.needsScaleAnchor) {
-        setPerguntas(
-          (data.anchors as { roomIndex: number; question: string }[]).map((p) => ({
-            ambienteId: comArquivo[p.roomIndex].id,
-            nome: comArquivo[p.roomIndex].roomName,
-            question: p.question,
-            valor: "",
-          }))
-        );
-        setEnviando(false);
-        return;
-      }
       if (!data.ok) throw new Error(data.error || "Não conseguimos analisar o projeto.");
       if (data.avisos?.length) {
         sessionStorage.setItem(`dluxo_avisos_${data.sessionId}`, JSON.stringify(data.avisos));
@@ -264,16 +225,12 @@ export default function OrcamentoEnviar() {
     }
   };
 
-  const responderMedidas = () => {
-    for (const p of perguntas) {
-      if (p.valor) atualizar(p.ambienteId, { userAnchorMeters: p.valor });
-    }
-    setPerguntas([]);
-    enviar(true);
+  const medidas = {
+    parede: { valor: parede, mudar: setParede },
+    segundaParede: { valor: segundaParede, mudar: setSegundaParede },
+    altura: { valor: altura, mudar: setAltura },
   };
-
   const pdfGrande = pdfsGrandes[0];
-  const semArquivo = ambientes.filter((a) => a.files.length === 0).length;
 
   if (enviando) {
     return (
@@ -297,60 +254,17 @@ export default function OrcamentoEnviar() {
     <main className="mx-auto max-w-4xl px-5 pt-16 pb-28 sm:px-8 sm:pt-24">
       {pdfGrande && (
         <PdfPageSelectorModal
-          key={`${pdfGrande.ambienteId}-${pdfGrande.fileName}`}
+          key={pdfGrande.fileName}
           fileName={pdfGrande.fileName}
           pageCount={pdfGrande.pageCount}
           maxPagesAllowed={PAGINAS_POR_PDF}
           rawBytes={pdfGrande.rawBytes}
           onCancel={() => setPdfsGrandes((fila) => fila.slice(1))}
           onConfirmExtracted={(bytes, nome, paginas) => {
-            anexar(pdfGrande.ambienteId, nome, "application/pdf", bytes, paginas);
+            anexar(nome, "application/pdf", bytes, paginas);
             setPdfsGrandes((fila) => fila.slice(1));
           }}
         />
-      )}
-
-      {perguntas.length > 0 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0e0e0f]/60 p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="titulo-medida"
-            className="max-h-[90svh] w-full max-w-lg space-y-8 overflow-y-auto bg-white p-8"
-          >
-            <div>
-              <h2 id="titulo-medida" className="text-3xl" style={titulo}>
-                {perguntas.length > 1 ? "Só algumas medidas" : "Só uma medida"}
-              </h2>
-              <p className="mt-3 text-base leading-relaxed text-[#0e0e0f]/80">
-                Não sabe? Deixe em branco. O orçamento sai do mesmo jeito, só que menos preciso.
-              </p>
-            </div>
-            {perguntas.map((p, i) => (
-              <div key={p.ambienteId}>
-                <label htmlFor={`falta-${p.ambienteId}`} className="block leading-relaxed">
-                  <span className={rotulo}>{p.nome}</span>
-                  {p.question}
-                </label>
-                <input
-                  id={`falta-${p.ambienteId}`}
-                  type="number"
-                  min="0"
-                  step="0.05"
-                  value={p.valor}
-                  onChange={(e) =>
-                    setPerguntas(perguntas.map((o, j) => (j === i ? { ...o, valor: e.target.value } : o)))
-                  }
-                  placeholder="Em metros. Ex.: 3,50"
-                  className={campo}
-                />
-              </div>
-            ))}
-            <button type="button" onClick={responderMedidas} className={`${botaoPrincipal} w-full`}>
-              Ver meu orçamento
-            </button>
-          </div>
-        </div>
       )}
 
       <p className="text-base text-[#5b5a5c]">
@@ -360,7 +274,7 @@ export default function OrcamentoEnviar() {
         {usuario?.name ? `${usuario.name.split(" ")[0]}, agora` : "Agora"} mostre o seu projeto.
       </h1>
       <p className="mt-8 max-w-xl text-lg leading-relaxed text-[#0e0e0f]/75">
-        Envie a planta baixa ou as imagens 3D, de quantos ambientes quiser. Orçamos com o que você tiver.
+        Escolha um ambiente, o mais importante para você. Com as medidas e a planta ou o 3D, a faixa de preço sai na hora.
       </p>
 
       {/* SOBRE A OBRA */}
@@ -415,134 +329,152 @@ export default function OrcamentoEnviar() {
         </div>
       </section>
 
-      {/* AMBIENTES */}
-      <section className="mt-20 space-y-14">
-        {ambientes.map((a, idx) => (
-          <div key={a.id} className="border-t border-[#0e0e0f]/20 pt-8">
-            <div className="flex items-baseline justify-between gap-4">
-              <div className="text-base text-[#0e0e0f]">
-                Ambiente {String(idx + 1).padStart(2, "0")}
-              </div>
-              {ambientes.length > 1 && (
+      {/* MODELO DO PROJETO */}
+      <section className="mt-20 border-t border-[#0e0e0f]/20 pt-10">
+        <h2 className="text-3xl sm:text-4xl" style={titulo}>
+          O ambiente
+        </h2>
+        <div className="mt-8 grid grid-cols-1 gap-10 sm:grid-cols-2">
+          <div>
+            <label htmlFor="tipo" className={rotulo}>
+              Qual ambiente
+            </label>
+            <select
+              id="tipo"
+              value={tipo}
+              onChange={(e) => {
+                setTipo(e.target.value as TipoAmbiente);
+                setMoveis([]);
+              }}
+              className={campo}
+            >
+              {Object.entries(AMBIENTES).map(([id, a]) => (
+                <option key={id} value={id}>
+                  {a.rotulo}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="acabamento" className={rotulo}>
+              Acabamento das portas
+            </label>
+            <select id="acabamento" value={acabamento} onChange={(e) => setAcabamento(e.target.value)} className={campo}>
+              <option value="">Escolha um</option>
+              {ACABAMENTOS.map(([id, nome]) => (
+                <option key={id} value={id}>
+                  {nome}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <h3 className="mt-14 text-2xl" style={titulo}>
+          Medidas, em metros
+        </h3>
+        <div className="mt-6 grid grid-cols-1 gap-10 sm:grid-cols-3">
+          {MEDIDAS.map(({ id, nome, exemplo }) => (
+            <div key={id}>
+              <label htmlFor={id} className={rotulo}>
+                {nome}
+              </label>
+              <input
+                id={id}
+                inputMode="decimal"
+                value={medidas[id].valor}
+                onChange={(e) => medidas[id].mudar(e.target.value)}
+                placeholder={exemplo}
+                className={campo}
+              />
+            </div>
+          ))}
+        </div>
+
+        <fieldset className="mt-14">
+          <legend className="text-2xl" style={titulo}>
+            O que vai ter
+          </legend>
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 sm:gap-x-10">
+            {AMBIENTES[tipo].moveis.map((m) => (
+              <label
+                key={m.id}
+                className="flex min-h-[52px] cursor-pointer items-center gap-3 border-b border-[#0e0e0f]/10 py-3"
+              >
+                <input
+                  type="checkbox"
+                  checked={moveis.includes(m.id)}
+                  onChange={(e) =>
+                    setMoveis((atual) => (e.target.checked ? [...atual, m.id] : atual.filter((id) => id !== m.id)))
+                  }
+                  className="h-5 w-5 accent-[#0e0e0f]"
+                />
+                {m.nome}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <h3 className="mt-14 text-2xl" style={titulo}>
+          A planta ou o 3D
+        </h3>
+        <label className="mt-6 flex cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-[#0e0e0f]/30 bg-[#dddcdd]/60 px-6 py-10 text-center transition focus-within:border-[#0e0e0f] hover:border-[#0e0e0f]">
+          <span className="text-xl" style={titulo}>
+            Escolher arquivos
+          </span>
+          <span className="text-base text-[#5b5a5c]">
+            Até {ARQUIVOS_POR_ORCAMENTO}, em PDF ou imagem, com {LIMITE_ARQUIVO_MB} MB cada. Foto grande a gente reduz
+            sozinho.
+          </span>
+          <input
+            type="file"
+            multiple
+            accept=".pdf,image/*"
+            onChange={(e) => {
+              escolherArquivos(Array.from(e.target.files ?? []));
+              e.target.value = "";
+            }}
+            className="sr-only"
+          />
+        </label>
+
+        {arquivos.length > 0 && (
+          <ul className="mt-4 divide-y divide-[#0e0e0f]/10 border-y border-[#0e0e0f]/10">
+            {arquivos.map((f, i) => (
+              <li key={i} className="flex items-center justify-between gap-4 text-base">
+                <span className="truncate">
+                  {f.fileName}
+                  <span className="text-[#5b5a5c]">
+                    {" "}
+                    · {exibirMb(f.sizeMb)}
+                    {f.pageCount ? ` · ${f.pageCount} pág.` : ""}
+                  </span>
+                </span>
                 <button
                   type="button"
-                  onClick={() => mudarAmbientes((atual) => atual.filter((o) => o.id !== a.id))}
-                  className="text-base text-[#5b5a5c] underline-offset-4 hover:text-[#0e0e0f] hover:underline"
+                  onClick={() => mudarArquivos(arquivos.filter((_, j) => j !== i))}
+                  className="min-h-[44px] min-w-[44px] shrink-0 text-xl text-[#5b5a5c] hover:text-[#0e0e0f]"
+                  aria-label={`Remover ${f.fileName}`}
                 >
-                  Remover
+                  ×
                 </button>
-              )}
-            </div>
-            <div className="mt-6 grid grid-cols-1 gap-10 sm:grid-cols-3">
-              <div>
-                <label htmlFor={`nome-${a.id}`} className={rotulo}>
-                  Nome
-                </label>
-                <input
-                  id={`nome-${a.id}`}
-                  value={a.roomName}
-                  onChange={(e) => atualizar(a.id, { roomName: e.target.value })}
-                  className={campo}
-                />
-              </div>
-              <div>
-                <label htmlFor={`tipo-${a.id}`} className={rotulo}>
-                  Tipo
-                </label>
-                <select
-                  id={`tipo-${a.id}`}
-                  value={a.roomType}
-                  onChange={(e) => atualizar(a.id, { roomType: e.target.value })}
-                  className={campo}
-                >
-                  {TIPOS.map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor={`medida-${a.id}`} className={rotulo}>
-                  Maior parede, em metros (opcional)
-                </label>
-                <input
-                  id={`medida-${a.id}`}
-                  type="number"
-                  step="0.05"
-                  value={a.userAnchorMeters}
-                  onChange={(e) => atualizar(a.id, { userAnchorMeters: e.target.value })}
-                  placeholder="Ex.: 3,80"
-                  className={campo}
-                />
-              </div>
-            </div>
+              </li>
+            ))}
+          </ul>
+        )}
 
-            <label className="mt-8 flex cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-[#0e0e0f]/30 bg-[#dddcdd]/60 px-6 py-10 text-center transition hover:border-[#0e0e0f]">
-              <span className="text-xl" style={titulo}>
-                Escolher planta ou 3D
-              </span>
-              <span className="text-base text-[#5b5a5c]">
-                PDF ou imagem. Foto grande a gente reduz sozinho; de PDF com muitas páginas, você escolhe as deste ambiente.
-              </span>
-              <input
-                type="file"
-                multiple
-                accept=".pdf,image/*"
-                onChange={(e) => {
-                  escolherArquivos(a.id, Array.from(e.target.files ?? []));
-                  e.target.value = "";
-                }}
-                className="sr-only"
-              />
-            </label>
-
-            {a.files.length > 0 && (
-              <ul className="mt-4 divide-y divide-[#0e0e0f]/10 border-y border-[#0e0e0f]/10">
-                {a.files.map((f, fIdx) => (
-                  <li key={fIdx} className="flex items-center justify-between gap-4 py-3 text-base">
-                    <span className="truncate">
-                      {f.fileName}
-                      <span className="text-[#5b5a5c]">
-                        {" "}
-                        · {exibirMb(f.sizeMb)}{f.pageCount ? ` · ${f.pageCount} pág.` : ""}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => removerArquivo(a.id, fIdx)}
-                      className="shrink-0 text-[#5b5a5c] hover:text-[#0e0e0f]"
-                      aria-label={`Remover ${f.fileName}`}
-                    >
-                      ×
-                    </button>
-                  </li>
+        <div role="status">
+          {foraDoEnvio.length > 0 && (
+            <div className={`${avisoErro} mt-4`}>
+              <p>Ficou de fora. O resto segue normalmente:</p>
+              <ul className="mt-2 space-y-1">
+                {foraDoEnvio.map((motivo, i) => (
+                  <li key={i}>{motivo}</li>
                 ))}
               </ul>
-            )}
-
-            <div role="status">
-              {foraDoEnvio.some((f) => f.ambienteId === a.id) && (
-                <div className={`${avisoErro} mt-4`}>
-                  <p>Ficou de fora. O resto segue normalmente:</p>
-                  <ul className="mt-2 space-y-1">
-                    {foraDoEnvio
-                      .filter((f) => f.ambienteId === a.id)
-                      .map((f, i) => (
-                        <li key={i}>{f.motivo}</li>
-                      ))}
-                  </ul>
-                </div>
-              )}
             </div>
-          </div>
-        ))}
-
-        {ambientes.length < AMBIENTES_POR_ENVIO && (
-          <button type="button" onClick={adicionarAmbiente} className={botaoSecundario}>
-            + Adicionar outro ambiente
-          </button>
-        )}
+          )}
+        </div>
       </section>
 
       {/* ENVIO */}
@@ -559,13 +491,6 @@ export default function OrcamentoEnviar() {
           </span>
         </label>
 
-        {semArquivo > 0 && semArquivo < ambientes.length && (
-          <p className="text-base text-[#5b5a5c]">
-            {semArquivo === 1 ? "Um ambiente está" : `${semArquivo} ambientes estão`} sem arquivo e não{" "}
-            {semArquivo === 1 ? "entra" : "entram"} no orçamento.
-          </p>
-        )}
-
         {error && (
           <div role="alert" className={avisoErro}>
             {error}
@@ -575,11 +500,23 @@ export default function OrcamentoEnviar() {
         <button
           type="button"
           disabled={preparando}
-          onClick={() => enviar()}
+          onClick={enviar}
           className={`${botaoPrincipal} w-full sm:w-auto`}
         >
           {preparando ? "Preparando arquivos…" : "Ver meu orçamento grátis"}
         </button>
+        <p className="text-base text-[#5b5a5c]">
+          Tem mais ambientes?{" "}
+          <a
+            href={linkWhatsApp("Olá! Vim pelo site e quero orçar mais de um ambiente.")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-4"
+          >
+            Mande o projeto completo pelo WhatsApp
+          </a>
+          .
+        </p>
       </section>
     </main>
   );

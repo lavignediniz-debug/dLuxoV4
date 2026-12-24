@@ -241,3 +241,15 @@ model DirectConversationGuard {
   @@map("conversas_dm")
   @@schema("marketing")
 }
+
+/// Consumo do orçamento grátis, para limitar custo e abuso.
+model BudgetUsage {
+  id        String   @id @default(cuid())
+  kind      String   @map("tipo")
+  key       String   @map("chave")
+  createdAt DateTime @default(now()) @map("criado_em") @db.Timestamptz
+
+  @@index([kind, key, createdAt])
+  @@map("uso_orcamento")
+  @@schema("comercial")
+}

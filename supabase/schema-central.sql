@@ -213,6 +213,14 @@ create table comercial.reunioes (
 );
 create index on comercial.reunioes (user_id);
 
+create table comercial.uso_orcamento (
+  id text primary key default gen_random_uuid()::text,
+  tipo text not null,
+  chave text not null,
+  criado_em timestamptz not null default now()
+);
+create index on comercial.uso_orcamento (tipo, chave, criado_em);
+
 -- RLS ligado e sem policies = só o servidor (conexão direta / service role) acessa
 alter table marketing.conteudo_site         enable row level security;
 alter table marketing.posts_instagram       enable row level security;
@@ -226,5 +234,6 @@ alter table comercial.catalogo_fornecedores enable row level security;
 alter table comercial.diagnosticos          enable row level security;
 alter table comercial.ambientes_analisados  enable row level security;
 alter table comercial.reunioes              enable row level security;
+alter table comercial.uso_orcamento         enable row level security;
 
 revoke all on schema marketing, comercial, producao, financeiro from anon, authenticated;

@@ -13,10 +13,10 @@ const MARCAR = "Olá! Vim pelo site da dLuxo e quero marcar uma conversa sobre u
 
 const PASSOS = [
   ["Diga onde é a obra", "Pelo CEP. Atendemos Salvador, Lauro de Freitas e o Litoral Norte."],
-  ["Envie a planta ou o 3D", "Quantos ambientes quiser, em PDF ou imagem. Orçamos com o que você tiver."],
+  ["Escolha um ambiente", "Informe as medidas e os móveis e envie a planta ou o 3D, em PDF ou imagem."],
   [
     "Veja as faixas de preço",
-    "Ambiente por ambiente, na tela, com os materiais indicados. Fica salvo para você voltar.",
+    "Na hora, na tela, com os materiais indicados. Fica salvo para você voltar.",
   ],
 ];
 

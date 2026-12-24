@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { linkWhatsApp } from "@/components/novo/contato";
 import { avisoErro, botaoPrincipal, campo, rotulo, titulo } from "@/components/novo/estilo";
 
 type CepResult = { allowed: boolean; message: string; city?: string; normalizedCep?: string };
@@ -17,7 +18,7 @@ export default function OrcamentoInicio() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [sessaoExistente, setSessaoExistente] = useState<{ sessionId: string; nextDate?: string } | null>(
+  const [sessaoExistente, setSessaoExistente] = useState<{ sessionId: string | null; nextDate?: string } | null>(
     null
   );
 
@@ -76,15 +77,14 @@ export default function OrcamentoInicio() {
         setError(data.error || "Não foi possível continuar.");
         return;
       }
-      if (!data.quota.allowed && data.lastSessionId) {
+      if (!data.quota.allowed) {
         setSessaoExistente({ sessionId: data.lastSessionId, nextDate: data.quota.nextAvailableDate });
         return;
       }
       sessionStorage.setItem(
         "dluxo_insight_user",
         JSON.stringify({
-          userId: data.user.id,
-          name: data.user.name,
+          name: name.trim(),
           cep: data.cepResult.normalizedCep,
           city: data.cepResult.city,
         })
@@ -105,13 +105,13 @@ export default function OrcamentoInicio() {
           Vamos começar pela sua obra.
         </h1>
         <p className="mt-8 max-w-md text-lg leading-relaxed text-[#0e0e0f]/75">
-          Só precisamos saber onde é e como te devolver o resultado. No próximo passo você envia a
-          planta ou o 3D.
+          Só precisamos saber onde é e como te devolver o resultado. No próximo passo você
+          informa as medidas e envia a planta ou o 3D.
         </p>
         <ul className="mt-12 space-y-3 border-t border-[#0e0e0f]/10 pt-6 text-base text-[#5b5a5c]">
           <li>Grátis e sem CPF.</li>
           <li>O resultado aparece na tela, sem ligação de vendedor.</li>
-          <li>Um orçamento por mês para cada telefone.</li>
+          <li>Um ambiente por mês para cada pessoa.</li>
         </ul>
       </div>
 
@@ -192,17 +192,30 @@ export default function OrcamentoInicio() {
         {sessaoExistente && (
           <div className="space-y-4 bg-[#dddcdd] p-6">
             <p className="text-base leading-relaxed">
-              Este telefone já fez o orçamento deste mês
-              {sessaoExistente.nextDate ? ` (o próximo libera em ${sessaoExistente.nextDate})` : ""}. O
-              seu resultado continua salvo:
+              Este WhatsApp ou e-mail já fez o orçamento deste mês
+              {sessaoExistente.nextDate ? `. O próximo libera em ${sessaoExistente.nextDate}` : ""}.{" "}
+              {sessaoExistente.sessionId
+                ? "O seu resultado continua salvo:"
+                : "Para rever o resultado, use o aparelho em que você fez o orçamento ou chame a gente."}
             </p>
-            <button
-              type="button"
-              onClick={() => router.push(`/orcamento/${sessaoExistente.sessionId}`)}
-              className={botaoPrincipal}
-            >
-              Abrir meu orçamento
-            </button>
+            {sessaoExistente.sessionId ? (
+              <button
+                type="button"
+                onClick={() => router.push(`/orcamento/${sessaoExistente.sessionId}`)}
+                className={botaoPrincipal}
+              >
+                Abrir meu orçamento
+              </button>
+            ) : (
+              <a
+                href={linkWhatsApp("Olá! Já fiz o orçamento grátis no site e quero rever o resultado.")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={botaoPrincipal}
+              >
+                Chamar no WhatsApp
+              </a>
+            )}
           </div>
         )}
 
