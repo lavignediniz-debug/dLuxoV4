@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BarraFixa } from "@/components/novo/BarraFixa";
 import { botaoPrincipal, titulo } from "@/components/novo/estilo";
-import { OBRAS } from "@/components/novo/fotos";
+import { CREDITO_FOTOS, OBRAS } from "@/components/novo/fotos";
 
 export const metadata: Metadata = {
   title: "Obras · dLuxo Móveis Planejados em Salvador",
@@ -17,6 +17,7 @@ export default function Obras() {
         <h1 className="text-5xl leading-[1.08] sm:text-7xl" style={titulo}>
           Feito por nós.
         </h1>
+        <p className="mt-4">{CREDITO_FOTOS}</p>
       </div>
 
       <div className="columns-1 gap-[clamp(12px,1.6vw,26px)] px-[var(--margem)] pt-[clamp(12px,1.6vw,26px)] sm:columns-2 lg:columns-3">

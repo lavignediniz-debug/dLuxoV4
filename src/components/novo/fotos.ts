@@ -27,6 +27,9 @@ const obra = (foto: typeof living, titulo: string, detalhe: string) => ({ foto, 
 
 export type Obra = ReturnType<typeof obra>;
 
+/** Sempre creditar a fotógrafa junto das fotos. */
+export const CREDITO_FOTOS = "Fotos: Gabriela Daltro";
+
 /** Portas do armário na abertura do site. */
 export const PORTAS: Obra[] = [
   obra(cozinha, "Cozinha", "Portas deslizantes e nicho iluminado"),

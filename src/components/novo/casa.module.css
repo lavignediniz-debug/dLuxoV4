@@ -70,6 +70,8 @@
 .fila figcaption { padding-top: 12px; line-height: 1.35; }
 .fila figcaption span { display: block; color: #5b5a5c; }
 
+.credito { margin-top: 32px; color: #5b5a5c; }
+
 /* Etapas */
 .etapas { padding: var(--respiro) var(--margem); background: var(--cinza); }
 .oficina { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px clamp(32px, 5vw, 80px); align-items: end; }
@@ -86,11 +88,8 @@
 .foto { position: relative; min-height: 560px; }
 .foto img { object-fit: cover; object-position: 30% 45%; }
 .texto { align-self: center; padding: clamp(56px, 8vw, 120px) var(--margem); }
-.contato address { margin: 26px 0 32px; font-size: clamp(23px, 2.2vw, 31px); font-style: normal; font-weight: 300; line-height: 1.3; }
-.contato address span { display: block; }
-.acoes { display: flex; flex-wrap: wrap; gap: 12px; }
-.acoes a:hover { background: var(--cinza); }
-.acoes a + a { background: var(--claro); color: var(--preto); }
+.agenda { margin: 26px 0 32px; font-size: clamp(23px, 2.2vw, 31px); font-weight: 300; line-height: 1.3; }
+.contato .botao:hover { background: var(--cinza); }
 .contato dl { margin-top: 40px; border-top: 1px solid #0003; }
 .contato dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 20px; padding: 13px 0; border-bottom: 1px solid #0003; }
 .contato dt { color: #5b5a5c; }

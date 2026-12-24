@@ -5,9 +5,11 @@ import { Armario } from "@/components/novo/Armario";
 import { BarraFixa } from "@/components/novo/BarraFixa";
 import { ComoEFeito } from "@/components/novo/ComoEFeito";
 import { Filme } from "@/components/novo/Filme";
-import { EMAIL, ENDERECO, INSTAGRAM, LINK_MAPA, WHATSAPP_EXIBICAO, linkWhatsApp } from "@/components/novo/contato";
-import { FOTO_VISITA, GALERIA } from "@/components/novo/fotos";
+import { EMAIL, INSTAGRAM, WHATSAPP_EXIBICAO, linkWhatsApp } from "@/components/novo/contato";
+import { CREDITO_FOTOS, FOTO_VISITA, GALERIA } from "@/components/novo/fotos";
 import s from "@/components/novo/casa.module.css";
+
+const MARCAR = "Olá! Vim pelo site da dLuxo e quero marcar uma conversa sobre um projeto.";
 
 const PASSOS = [
   ["Diga onde é a obra", "Pelo CEP. Atendemos Salvador, Lauro de Freitas e o Litoral Norte."],
@@ -96,6 +98,7 @@ export default function Inicio() {
             })}
           </div>
         ))}
+        <p className={s.credito}>{CREDITO_FOTOS}</p>
       </section>
 
       <section id="etapas" className={s.etapas}>
@@ -123,20 +126,11 @@ export default function Inicio() {
           />
         </div>
         <div className={s.texto}>
-          <h2>Venha conversar.</h2>
-          <address>
-            {ENDERECO.map((linha) => (
-              <span key={linha}>{linha}</span>
-            ))}
-          </address>
-          <div className={s.acoes}>
-            <a className={s.botao} href={linkWhatsApp()} target="_blank" rel="noopener noreferrer">
-              Chamar no WhatsApp
-            </a>
-            <a className={s.botao} href={LINK_MAPA} target="_blank" rel="noopener noreferrer">
-              Como chegar
-            </a>
-          </div>
+          <h2>Vamos conversar.</h2>
+          <p className={s.agenda}>Atendemos com hora marcada, em Salvador e no Litoral Norte.</p>
+          <a className={s.botao} href={linkWhatsApp(MARCAR)} target="_blank" rel="noopener noreferrer">
+            Marcar pelo WhatsApp
+          </a>
           <dl>
             <div>
               <dt>WhatsApp</dt>
