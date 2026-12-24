@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const serif = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+// Fontes (licença SIL OFL) no projeto: buscar no Google Fonts já derrubou uma publicação.
+const serif = localFont({
+  src: "../fontes/cormorant-garamond-latin.woff2",
+  weight: "300 700",
   variable: "--font-serif",
 });
 
-const sans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const sans = localFont({
+  src: "../fontes/plus-jakarta-sans-latin.woff2",
+  weight: "200 800",
   variable: "--font-sans",
 });
 
