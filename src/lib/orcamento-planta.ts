@@ -8,6 +8,8 @@ export const RECUSAS = {
     "Faltou o detalhamento da marcenaria: as vistas dos móveis, com largura e altura escritas.",
   SEM_ACABAMENTO:
     "O projeto não diz o acabamento dos móveis. Peça ao seu arquiteto a versão com os materiais escritos, como “MDF branco” ou “MDF carvalho”.",
+  LEITURA_INCOMPLETA:
+    "O projeto tem móveis que não conseguimos medir, e o valor sairia menor que o real. Mande o projeto pelo WhatsApp que a gente calcula com você.",
   OUTRO_AMBIENTE: "Não encontramos na planta o ambiente que você escolheu. Confira o ambiente ou envie a página certa.",
   ILEGIVEL: "Não conseguimos ler as medidas. Envie o PDF original, sem ser foto da tela ou do papel.",
 } as const;
@@ -58,6 +60,8 @@ export interface PlantaLida {
 
 const EM_METROS: Record<Unidade, number> = { M: 1, CM: 0.01, MM: 0.001 };
 const COTAS_MINIMAS = 3;
+/** Parte dos móveis que pode ficar fora da conta. Acima disso o preço enganaria. */
+const MAXIMO_FORA = 0.25;
 
 /** O número escrito numa cota, como "2.40" em "2,40 m". Null se não houver um só número. */
 function numeroDaCota(texto: string): string | null {
@@ -84,7 +88,8 @@ function medir(cotas: string[], lidas: Set<string>, unidade: Unidade, maximo: nu
  * Confere a leitura da IA e calcula as medidas aqui, só com cotas escritas na
  * planta. Móvel sem largura ou altura cotada não entra na conta; se faltar na
  * maioria, a planta é recusada. O mesmo vale para o acabamento: sem ele escrito
- * em pelo menos metade dos móveis, não há orçamento.
+ * em pelo menos metade dos móveis, não há orçamento. Se sobrar muito móvel fora
+ * da conta, também não: um preço baixo demais é pior que nenhum.
  */
 export function conferirPlanta(
   planta: PlantaLida
@@ -125,5 +130,7 @@ export function conferirPlanta(
   }
   // Legenda que nenhum móvel usou: a IA leu o texto e esqueceu a peça.
   const semMovel = planta.legendas.filter((l) => !usadas.has(l.codigo)).map((l) => l.texto);
+  const fora = semMedida.length + semMovel.length;
+  if (fora > (modulos.length + fora) * MAXIMO_FORA) return { ok: false, motivo: "LEITURA_INCOMPLETA" };
   return { ok: true, modulos, semMedida, semMovel };
 }

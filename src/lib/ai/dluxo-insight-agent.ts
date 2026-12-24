@@ -177,7 +177,7 @@ const PROPRIEDADES_MOVEL = {
 };
 const PROPRIEDADES_LEGENDA = { codigo: { type: Type.STRING }, texto: { type: Type.STRING } };
 const PROPRIEDADES_PLANTA = {
-  situacao: { type: Type.STRING, enum: [...Object.keys(RECUSAS), "ACEITA"] },
+  situacao: { type: Type.STRING, enum: [...Object.keys(RECUSAS).filter((r) => r !== "LEITURA_INCOMPLETA"), "ACEITA"] },
   cotasLidas: lista,
   legendas: {
     type: Type.ARRAY,
