@@ -18,6 +18,7 @@ import {
 import { separarArquivos, type ArquivoEnviado } from "@/lib/orcamento-envio";
 import { AMBIENTES, lerModelo } from "@/lib/orcamento-modelo";
 import { RECUSAS } from "@/lib/orcamento-planta";
+import { confirmacaoLigada } from "@/lib/orcamento-whatsapp";
 import { reservarUso, type Teto } from "@/lib/orcamento-uso";
 import { LeituraIndisponivel, runDluxoInsightRoomAgent } from "@/lib/ai/dluxo-insight-agent";
 
@@ -69,6 +70,13 @@ export async function POST(req: Request) {
       );
     }
 
+    if (confirmacaoLigada() && !user.whatsappVerified) {
+      return NextResponse.json(
+        { ok: false, error: "Confirme seu WhatsApp antes de enviar a planta. Atualize a página para ver o código." },
+        { status: 403 }
+      );
+    }
+
     const quota = checkMonthlyQuotaEligibility(
       user.lastQuotaUsedAt,
       user.quotaOverride
@@ -103,8 +111,6 @@ export async function POST(req: Request) {
 
     const { aceitos, avisos } = await separarArquivos(Array.isArray(files) ? files : [], {
       maxFileSizeMb: config.maxFileSizeMb,
-      maxPdfPagesPerRoom: config.maxPdfPagesPerRoom,
-      maxTotalPdfPages: config.maxTotalPdfPages,
     });
     if (aceitos.length === 0) {
       return NextResponse.json(

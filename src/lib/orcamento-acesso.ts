@@ -23,6 +23,10 @@ function segredo(): string {
 const hmac = (uso: string, texto: string) =>
   createHmac("sha256", segredo()).update(`${uso}:${texto}`).digest("base64url");
 
+/** Código curto, em letras e números, que só o site sabe gerar para aquele id. */
+export const codigoAssinado = (uso: string, id: string) =>
+  createHmac("sha256", segredo()).update(`${uso}:${id}`).digest("hex").slice(0, 8).toUpperCase();
+
 /** Valor de cookie assinado, com prazo: `id.vencimento.assinatura`. */
 export function assinar(uso: string, id: string, validadeSegundos: number, agora = Date.now()): string {
   const corpo = `${id}.${Math.floor(agora / 1000) + validadeSegundos}`;

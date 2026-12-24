@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PDFDocument } from "pdf-lib";
 import { linkWhatsApp } from "@/components/novo/contato";
+import { ConfirmarWhatsApp } from "@/components/novo/ConfirmarWhatsApp";
 import { ExemplosPlanta } from "@/components/novo/ExemplosPlanta";
 import { PdfPageSelectorModal } from "@/components/insight/PdfPageSelectorModal";
 import {
@@ -18,7 +19,7 @@ import {
   ARQUIVOS_POR_ORCAMENTO,
   LIMITE_ARQUIVO_MB,
   LIMITE_TOTAL_MB,
-  PAGINAS_POR_PDF,
+  PAGINAS_POR_ORCAMENTO,
 } from "@/lib/orcamento-limites";
 import { ACABAMENTOS, AMBIENTES, lerModelo, type TipoAmbiente } from "@/lib/orcamento-modelo";
 import { reduzirImagem } from "@/lib/reduzir-imagem";
@@ -68,6 +69,8 @@ export default function OrcamentoEnviar() {
     null
   );
 
+  const [confirmacao, setConfirmacao] = useState<{ codigo: string; finalDoNumero: string } | null>(null);
+
   const [bairro, setBairro] = useState("");
   const [estagio, setEstagio] = useState("PRE_PINTURA");
   const [arquiteto, setArquiteto] = useState("");
@@ -99,6 +102,26 @@ export default function OrcamentoEnviar() {
     setUsuario(JSON.parse(raw));
   }, [router]);
 
+  const verificarWhatsApp = useCallback(async () => {
+    try {
+      const res = await fetch("/api/insight/whatsapp", { cache: "no-store" });
+      if (res.status === 401) {
+        router.replace("/orcamento");
+        return;
+      }
+      const data = await res.json();
+      if (data.ok) {
+        setConfirmacao(data.confirmado ? null : { codigo: data.codigo, finalDoNumero: data.finalDoNumero });
+      }
+    } catch {
+      // Sem conexão: a próxima verificação tenta de novo.
+    }
+  }, [router]);
+
+  useEffect(() => {
+    verificarWhatsApp();
+  }, [verificarWhatsApp]);
+
   useEffect(() => {
     if (!enviando) return;
     const t = setInterval(() => setCuriosidade((c) => (c + 1) % CURIOSIDADES.length), 6000);
@@ -116,6 +139,7 @@ export default function OrcamentoEnviar() {
     const sizeMb = emMb(bytes.byteLength);
     const atuais = arquivosRef.current;
     const totalMb = atuais.reduce((s, f) => s + f.sizeMb, 0);
+    const totalPaginas = atuais.reduce((s, f) => s + (f.pageCount ?? 1), 0);
 
     if (sizeMb > LIMITE_ARQUIVO_MB) {
       deixarDeFora(`"${fileName}" ficou com ${exibirMb(sizeMb)}. O limite é ${LIMITE_ARQUIVO_MB} MB por arquivo.`);
@@ -123,6 +147,8 @@ export default function OrcamentoEnviar() {
       deixarDeFora(`"${fileName}": usamos até ${ARQUIVOS_POR_ORCAMENTO} arquivos.`);
     } else if (totalMb + sizeMb > LIMITE_TOTAL_MB) {
       deixarDeFora(`"${fileName}": somando tudo, o envio passaria de ${LIMITE_TOTAL_MB} MB.`);
+    } else if (totalPaginas + (pageCount ?? 1) > PAGINAS_POR_ORCAMENTO) {
+      deixarDeFora(`"${fileName}": somando tudo, o envio passaria de ${PAGINAS_POR_ORCAMENTO} páginas.`);
     } else {
       mudarArquivos([...atuais, { fileName, mimeType, sizeMb, pageCount, base64Data: uint8ToBase64(bytes) }]);
     }
@@ -137,7 +163,7 @@ export default function OrcamentoEnviar() {
     const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
     const paginas = doc.getPageCount();
     const pesado = bytes.byteLength > LIMITE_ARQUIVO_MB * MB;
-    if (paginas > PAGINAS_POR_PDF || (pesado && paginas > 1)) {
+    if (paginas > PAGINAS_POR_ORCAMENTO || (pesado && paginas > 1)) {
       setPdfsGrandes((fila) => [
         ...fila,
         { fileName: file.name, pageCount: paginas, rawBytes: bytes },
@@ -221,6 +247,8 @@ export default function OrcamentoEnviar() {
 
   const pdfGrande = pdfsGrandes[0];
 
+  if (confirmacao) return <ConfirmarWhatsApp {...confirmacao} verificar={verificarWhatsApp} />;
+
   if (enviando) {
     return (
       <main className="mx-auto max-w-3xl px-5 py-32 text-center sm:px-8">
@@ -246,7 +274,7 @@ export default function OrcamentoEnviar() {
           key={pdfGrande.fileName}
           fileName={pdfGrande.fileName}
           pageCount={pdfGrande.pageCount}
-          maxPagesAllowed={PAGINAS_POR_PDF}
+          maxPagesAllowed={PAGINAS_POR_ORCAMENTO}
           rawBytes={pdfGrande.rawBytes}
           onCancel={() => setPdfsGrandes((fila) => fila.slice(1))}
           onConfirmExtracted={(bytes, nome, paginas) => {
@@ -374,8 +402,8 @@ export default function OrcamentoEnviar() {
             Escolher arquivos
           </span>
           <span className="text-base text-[#5b5a5c]">
-            Até {ARQUIVOS_POR_ORCAMENTO}, em PDF ou imagem, com {LIMITE_ARQUIVO_MB} MB cada. Foto grande a gente reduz
-            sozinho.
+            Até {ARQUIVOS_POR_ORCAMENTO}, em PDF ou imagem, com {LIMITE_ARQUIVO_MB} MB cada. O PDF pode ter várias
+            páginas, desde que sejam do mesmo ambiente.
           </span>
           <input
             type="file"

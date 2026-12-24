@@ -9,6 +9,8 @@ vi.mock("@/lib/ai/gemini-client", () => ({
 
 import { POST as checkAccess } from "@/app/api/insight/check-access/route";
 import { POST as analyze } from "@/app/api/insight/analyze/route";
+import { GET as situacaoWhatsApp } from "@/app/api/insight/whatsapp/route";
+import { POST as avisoDoJunior } from "@/app/api/webhooks/whatsapp-confirmacao/route";
 import { assinar, conferir, normalizarTelefone, variacoesTelefone } from "@/lib/orcamento-acesso";
 import { lerModelo } from "@/lib/orcamento-modelo";
 import { reservarUso } from "@/lib/orcamento-uso";
@@ -122,6 +124,39 @@ describe("Trava do orçamento grátis", () => {
     generateContent.mockRejectedValue(new Error("fora do ar"));
     for (let i = 0; i < 4; i++) expect((await chamar(analyze, pedido, cookie)).status).toBe(503);
     responder(plantaAceita);
+    expect((await chamar(analyze, pedido, cookie)).status).toBe(200);
+  });
+
+  it("com a confirmação ligada, só orça depois do código vir do WhatsApp do cadastro", async () => {
+    vi.stubEnv("CONFIRMAR_WHATSAPP", "true");
+    vi.stubEnv("WHATSAPP_WEBHOOK_SECRET", "segredo-do-junior");
+    const telefone = novoTelefone();
+    const cookie = cookieDe(await entrar(telefone, novoEmail()));
+    const situacao = async () =>
+      (await situacaoWhatsApp(new Request("http://localhost/api", { headers: { cookie } }))).json();
+    const avisar = (numero: string, codigo: string, segredo = "segredo-do-junior") =>
+      avisoDoJunior(
+        new Request("http://localhost/api", {
+          method: "POST",
+          headers: { "x-webhook-secret": segredo },
+          body: JSON.stringify({ telefone: numero, codigo }),
+        })
+      );
+
+    const { confirmado, codigo } = await situacao();
+    expect(confirmado).toBe(false);
+    expect(codigo).toMatch(/^DLX-[0-9A-F]{8}$/);
+    expect((await chamar(analyze, pedido, cookie)).status).toBe(403);
+    expect(generateContent).not.toHaveBeenCalled();
+
+    expect((await avisar(`55${telefone}`, codigo, "errado")).status).toBe(401);
+    await avisar(`55${novoTelefone()}`, codigo);
+    await avisar(`55${telefone}`, "DLX-00000000");
+    expect((await situacao()).confirmado).toBe(false);
+
+    // O WhatsApp às vezes entrega o número sem o nono dígito.
+    await avisar(`55${telefone.slice(0, 2)}${telefone.slice(3)}`, codigo.toLowerCase());
+    expect((await situacao()).confirmado).toBe(true);
     expect((await chamar(analyze, pedido, cookie)).status).toBe(200);
   });
 

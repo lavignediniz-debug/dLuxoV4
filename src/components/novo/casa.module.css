@@ -70,8 +70,6 @@
 .fila figcaption { padding-top: 12px; line-height: 1.35; }
 .fila figcaption span { display: block; color: #5b5a5c; }
 
-.credito { margin-top: 32px; color: #5b5a5c; }
-
 /* Etapas */
 .etapas { padding: var(--respiro) var(--margem); background: var(--cinza); }
 .oficina { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px clamp(32px, 5vw, 80px); align-items: end; }
@@ -86,7 +84,7 @@
 /* Contato */
 .contato { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .foto { position: relative; min-height: 560px; }
-.foto img { object-fit: cover; object-position: 30% 45%; }
+.foto img { object-fit: cover; object-position: 50% 60%; }
 .texto { align-self: center; padding: clamp(56px, 8vw, 120px) var(--margem); }
 .agenda { margin: 26px 0 32px; font-size: clamp(23px, 2.2vw, 31px); font-weight: 300; line-height: 1.3; }
 .contato .botao:hover { background: var(--cinza); }

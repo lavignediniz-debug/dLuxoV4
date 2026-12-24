@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { Credito } from "./Credito";
 import { CATEGORIAS } from "./fotos";
 import s from "./casa.module.css";
 
@@ -30,11 +31,11 @@ export function ComoEFeito() {
       </svg>
           {CATEGORIAS.map((p, i) => (
             <button
-              key={p.nome}
+              key={p.titulo}
               type="button"
               className={s.ponto}
               style={{ left: `${p.x}%`, top: `${p.y}%` }}
-              aria-label={p.nome}
+              aria-label={p.titulo}
               aria-pressed={ativa === i}
               onClick={() => setAtiva(i)}
             />
@@ -42,16 +43,19 @@ export function ComoEFeito() {
         </div>
         <div className={s.tipos}>
           {CATEGORIAS.map((p, i) => (
-            <button key={p.nome} type="button" aria-pressed={ativa === i} onClick={() => setAtiva(i)}>
-              {p.nome}
+            <button key={p.titulo} type="button" aria-pressed={ativa === i} onClick={() => setAtiva(i)}>
+              {p.titulo}
             </button>
           ))}
         </div>
       </div>
       <div className={s.ficha} aria-live="polite">
-        <Image src={c.foto} alt={c.nome} sizes="(min-width: 821px) 33vw, 100vw" />
-        <h3>{c.nome}</h3>
-        <p>{c.texto}</p>
+        <div className="relative">
+          <Image src={c.foto} alt={c.titulo} sizes="(min-width: 821px) 33vw, 100vw" />
+          <Credito nome={c.credito} />
+        </div>
+        <h3>{c.titulo}</h3>
+        <p>{c.detalhe}</p>
       </div>
     </div>
   );

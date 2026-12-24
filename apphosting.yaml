@@ -29,6 +29,13 @@ env:
     availability:
       - RUNTIME
 
+  # Exige que o cliente confirme o WhatsApp antes do orçamento. Só ligar depois de
+  # rodar supabase/junior-avisa-site.sql no banco do Júnior e testar.
+  - variable: CONFIRMAR_WHATSAPP
+    value: "false"
+    availability:
+      - RUNTIME
+
   # IA (rascunhos de legenda e diagnóstico): Gemini pelo Vertex AI do projeto
   # Google Cloud da dLuxo. Autentica pela conta de serviço do site, sem chave.
   - variable: GOOGLE_GENAI_USE_VERTEXAI
