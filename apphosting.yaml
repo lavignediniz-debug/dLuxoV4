@@ -79,6 +79,12 @@ env:
     availability:
       - RUNTIME
 
+  # Conta de serviço que o Cloud Scheduler usa para chamar /api/cron/publicar (sem senha)
+  - variable: CRON_SA_EMAIL
+    value: "dluxo-agendador@gen-lang-client-0377999301.iam.gserviceaccount.com"
+    availability:
+      - RUNTIME
+
   # Publicação real na Meta continua desligada até o Léo liberar
   - variable: ENABLE_META_LIVE_API
     value: "false"

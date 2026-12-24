@@ -30,6 +30,7 @@ export default async function AdminInstagramPage() {
       status: p.status,
       scheduledFor: p.scheduledFor ? p.scheduledFor.toISOString() : null,
       mediaPaths: p.mediaPaths,
+      nota: p.leoFeedbackNotes,
     }));
 
   const roteiros = posts.flatMap((p) => {

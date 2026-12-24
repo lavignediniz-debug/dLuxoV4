@@ -117,6 +117,7 @@ export async function POST(req: Request) {
           status: "SCHEDULED",
           scheduledFor: quando,
           daySlot: slotDoDia(quando),
+          leoFeedbackNotes: null, // limpa a nota da simulação/erro anterior
         },
       });
       return NextResponse.json({ ok: true, post });
