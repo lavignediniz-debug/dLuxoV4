@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { PDFDocument } from "pdf-lib";
-import { FileWarning, CheckSquare, Square, Scissors, X } from "lucide-react";
+import { botaoPrincipal, botaoSecundario } from "@/components/novo/estilo";
 
 interface PdfPageSelectorModalProps {
   fileName: string;
   pageCount: number;
   maxPagesAllowed: number;
   rawBytes: Uint8Array;
-  onConfirmExtracted: (newBytes: Uint8Array, newName: string) => void;
+  onConfirmExtracted: (newBytes: Uint8Array, newName: string, pageCount: number) => void;
   onCancel: () => void;
 }
 
@@ -44,78 +44,66 @@ export function PdfPageSelectorModal({
       const newBytes = await out.save();
       const labelPages = selected.map((i) => i + 1).join("-");
       const cleanBase = fileName.replace(/\.pdf$/i, "");
-      onConfirmExtracted(newBytes, `${cleanBase}_pags_${labelPages}.pdf`);
+      onConfirmExtracted(newBytes, `${cleanBase}_pags_${labelPages}.pdf`, selected.length);
     } finally {
       setExtracting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="glass-panel rounded-3xl max-w-2xl w-full p-7 space-y-6 border-dluxo-bronze shadow-2xl">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <FileWarning className="w-7 h-7 text-amber-400 shrink-0" />
-            <div>
-              <h3 className="font-serif text-2xl text-dluxo-sand">
-                PDF com {pageCount} páginas detectado
-              </h3>
-              <p className="text-xs text-dluxo-stone mt-0.5">
-                Para manter a análise rápida e precisa, selecione apenas as páginas da planta baixa e
-                vistas deste ambiente (máx. {maxPagesAllowed} páginas).
-              </p>
-            </div>
-          </div>
-          <button onClick={onCancel} className="text-dluxo-stone hover:text-dluxo-sand">
-            <X className="w-5 h-5" />
-          </button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0e0e0f]/60 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-paginas"
+        className="max-h-[90svh] w-full max-w-2xl space-y-6 overflow-y-auto bg-white p-7 text-[#0e0e0f]"
+      >
+        <div>
+          <h2 id="titulo-paginas" className="text-3xl font-light tracking-tight">
+            Quais páginas são deste ambiente?
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-[#5b5a5c]">
+            <span className="break-all">{fileName}</span> tem {pageCount} páginas. Escolha até {maxPagesAllowed}: a
+            planta e as vistas bastam.
+          </p>
         </div>
 
-        <div className="max-h-64 overflow-y-auto grid grid-cols-4 sm:grid-cols-6 gap-2.5 p-2 rounded-xl bg-dluxo-obsidian border border-white/10">
-          {Array.from({ length: pageCount }).map((_, idx) => {
-            const isChecked = selected.includes(idx);
-            const disabled = !isChecked && selected.length >= maxPagesAllowed;
+        <div className="grid max-h-72 grid-cols-4 gap-1 overflow-y-auto sm:grid-cols-8">
+          {Array.from({ length: pageCount }, (_, idx) => {
+            const marcada = selected.includes(idx);
             return (
               <button
                 key={idx}
                 type="button"
-                disabled={disabled}
+                aria-pressed={marcada}
+                aria-label={`Página ${idx + 1}`}
+                disabled={!marcada && selected.length >= maxPagesAllowed}
                 onClick={() => togglePage(idx)}
-                className={`p-3 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition ${
-                  isChecked
-                    ? "bg-dluxo-bronze text-dluxo-obsidian border-dluxo-bronze"
-                    : disabled
-                    ? "opacity-35 border-white/5 text-dluxo-stone cursor-not-allowed"
-                    : "bg-dluxo-charcoal border-white/10 text-dluxo-sand hover:border-dluxo-bronze/50"
+                className={`min-h-12 transition disabled:opacity-35 ${
+                  marcada ? "bg-[#0e0e0f] text-white" : "bg-[#dddcdd] enabled:hover:bg-[#a9a7a9]"
                 }`}
               >
-                {isChecked ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
-                <span>Pág. {idx + 1}</span>
+                {idx + 1}
               </button>
             );
           })}
         </div>
 
-        <div className="flex items-center justify-between pt-2">
-          <span className="text-xs text-dluxo-bronzeLight font-semibold">
-            {selected.length} de {maxPagesAllowed} páginas selecionadas
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <span className="text-sm text-[#5b5a5c]" aria-live="polite">
+            {selected.length} de {maxPagesAllowed} escolhidas
           </span>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={onCancel}
-              className="px-4 py-2.5 rounded-xl border border-white/15 text-xs text-dluxo-stone hover:text-dluxo-sand"
-            >
-              Cancelar
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={onCancel} className={botaoSecundario}>
+              Não usar este PDF
             </button>
             <button
               type="button"
               disabled={selected.length === 0 || extracting}
               onClick={handleExtract}
-              className="px-5 py-2.5 rounded-xl bg-dluxo-bronze text-dluxo-obsidian font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2 disabled:opacity-40"
+              className={botaoPrincipal}
             >
-              <Scissors className="w-4 h-4" />
-              {extracting ? "Recortando Páginas..." : "Usar Apenas Páginas Selecionadas"}
+              {extracting ? "Separando…" : "Usar estas páginas"}
             </button>
           </div>
         </div>

@@ -11,6 +11,10 @@ import { GoogleGenAI } from "@google/genai";
  */
 export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash";
 
+/** Leitura das plantas no orçamento grátis: modelo econômico, porque o volume é alto. */
+export const GEMINI_MODEL_ORCAMENTO =
+  process.env.GEMINI_MODEL_ORCAMENTO?.trim() || "gemini-3.5-flash-lite";
+
 export function getGeminiClient(): GoogleGenAI | null {
   const useVertex = process.env.GOOGLE_GENAI_USE_VERTEXAI?.trim().toLowerCase() === "true";
   const project = process.env.GOOGLE_CLOUD_PROJECT?.trim();

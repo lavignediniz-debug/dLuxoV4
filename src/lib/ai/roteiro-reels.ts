@@ -50,7 +50,7 @@ PADRÃO DA MARCA
 - Visual de ateliê: luz natural suave, tons linho, grafite e madeira freijó, câmera calma, nada de efeitos chamativos, sem neon, sem brilho exagerado.
 - Materiais reais da dLuxo: MDF com laca, lâmina natural de madeira, metalon, ferragens com amortecimento, iluminação em LED embutida.
 - Tom: sóbrio, próximo e elegante. Português do Brasil, linguagem falada de Salvador sem gírias forçadas. Nada de clichês ("sonho realizado", "unindo beleza e funcionalidade", "transformando ambientes").
-- Ideia central, sempre presente de forma sutil e encantadora: dá para descobrir quanto custa o seu planejado em minutos, grátis e sem falar com vendedor, pelo link da bio. Basta enviar a planta ou o 3D.
+- Ideia central, sempre presente de forma sutil e encantadora: dá para descobrir quanto custa o seu planejado em minutos, grátis e sem falar com vendedor, pelo link da bio. Basta enviar a planta cotada, com o detalhamento da marcenaria.
 - Nunca prometa prazo, preço ou desconto. Não invente clientes, endereços ou marcas.
 
 FORMATO
