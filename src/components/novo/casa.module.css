@@ -30,6 +30,7 @@
 .porta[aria-expanded="true"] .detalhe { display: block; }
 .base { display: flex; align-items: center; justify-content: space-between; gap: 20px 40px; padding: 26px var(--margem) 30px; }
 .base h1 { max-width: 24em; font-size: clamp(25px, 2.7vw, 38px); }
+.base p { max-width: 44em; margin-top: 10px; }
 
 /* Orçamento */
 .orcamento { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px clamp(40px, 8vw, 130px); padding: clamp(72px, 10vw, 150px) var(--margem); background: var(--preto); color: #d4d3d4; }
@@ -81,6 +82,18 @@
 .fila figcaption { padding-top: 12px; line-height: 1.35; }
 .fila figcaption span { display: block; color: #5b5a5c; }
 
+/* O que fazemos de melhor */
+.destaques { padding: var(--respiro) var(--margem); background: var(--claro); }
+.destaques ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 clamp(20px, 3vw, 48px); margin-top: clamp(32px, 4vw, 56px); }
+.destaques li { padding: 22px 0; border-top: 1.5px solid var(--preto); }
+.destaques h3 { margin-bottom: 6px; font-size: 24px; font-weight: 400; line-height: 1.25; }
+
+/* Construtoras */
+.construtoras { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px clamp(40px, 8vw, 130px); align-items: end; padding: var(--respiro) var(--margem); background: var(--preto); color: #d4d3d4; }
+.construtoras h2 { color: #fff; }
+.construtoras .botao { margin-top: 32px; }
+.construtoras .claro:hover { background: var(--cinza); }
+
 /* Etapas */
 .etapas { padding: var(--respiro) var(--margem); background: var(--cinza); }
 .oficina { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px clamp(32px, 5vw, 80px); align-items: end; }
@@ -114,7 +127,7 @@
   .puxador { top: auto; bottom: 20px; right: 18px; }
   .base { padding-block: 22px 26px; }
   .base .botao { display: none; }
-  .orcamento, .cabeca, .mesa, .emPe, .contato, .oficina { grid-template-columns: minmax(0, 1fr); }
+  .orcamento, .cabeca, .mesa, .emPe, .contato, .oficina, .construtoras, .destaques ul { grid-template-columns: minmax(0, 1fr); }
   .abas button { flex: 1; padding: 0 8px; }
   .marca:not([aria-pressed="true"]) span { display: none; }
   .aEsquerda[aria-pressed="true"] { flex-direction: row-reverse; transform: translateX(calc(-100% + 44px)); }

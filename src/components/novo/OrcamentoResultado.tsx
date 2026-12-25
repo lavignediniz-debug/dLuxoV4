@@ -400,6 +400,10 @@ export function OrcamentoResultado({
           Compare com quem quiser. Se quiser uma proposta exata da dLuxo, é só chamar: a gente mede, detalha e
           fecha o valor.
         </p>
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed">
+          Este preço é de marcenaria especializada: móvel personalizado, acabamento fino e a dLuxo à frente de cada
+          etapa, do projeto à montagem.
+        </p>
         <div className="mt-10 flex flex-col gap-6 sm:flex-row sm:items-center">
           <a href={whatsUrl} target="_blank" rel="noopener noreferrer" className={botaoPrincipal}>
             Quero uma proposta exata

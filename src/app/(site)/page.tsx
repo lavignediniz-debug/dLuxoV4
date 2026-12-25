@@ -22,6 +22,15 @@ const PASSOS = [
   ],
 ];
 
+const DESTAQUES = [
+  ["Acabamento fino", "Encaixe, borda e alinhamento conferidos peça por peça."],
+  ["Móveis personalizados", "Cada peça é desenhada para o seu espaço e o seu uso."],
+  ["Curvas e orgânicos", "Móveis e painéis que seguem o traço do projeto."],
+  ["Painéis e forros", "Paredes e tetos inteiros em madeira, com portas e luz embutidas."],
+];
+
+const OBRA = "Olá! Vim pelo site da dLuxo e quero falar sobre uma obra.";
+
 const ETAPAS = [
   ["Projeto", "Lemos o projeto do arquiteto e devolvemos o caderno técnico para aprovação."],
   ["Medição", "Com piso, forro e pedras já instalados. A medida é a real."],
@@ -35,7 +44,13 @@ export default function Inicio() {
       <div className={s.abertura}>
         <Armario />
         <div className={s.base}>
-          <h1>Móveis planejados em Salvador, feitos sob medida para o projeto do seu arquiteto.</h1>
+          <div>
+            <h1>Móveis planejados em Salvador, feitos sob medida para o projeto do seu arquiteto.</h1>
+            <p>
+              Marcenaria especializada, com acabamento impecável. Móveis sob medida, painéis, forros e peças em
+              curva, para casas, edifícios e shopping centers.
+            </p>
+          </div>
           <Link href="/orcamento" className={s.botao}>
             Fazer orçamento grátis
           </Link>
@@ -101,6 +116,31 @@ export default function Inicio() {
             })}
           </div>
         ))}
+      </section>
+
+      <section className={s.destaques}>
+        <h2>O que fazemos de melhor.</h2>
+        <ul>
+          {DESTAQUES.map(([nome, texto]) => (
+            <li key={nome}>
+              <h3>{nome}</h3>
+              <p>{texto}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="construtoras" className={s.construtoras}>
+        <h2>Para construtoras e áreas comuns.</h2>
+        <div>
+          <p>
+            Somos especialistas em áreas comuns de edifícios: recepções, salões, lounges e salas de reunião.
+            Trabalhamos com construtoras e temos obras de grande porte em shopping centers.
+          </p>
+          <a className={`${s.botao} ${s.claro}`} href={linkWhatsApp(OBRA)} target="_blank" rel="noopener noreferrer">
+            Falar sobre uma obra
+          </a>
+        </div>
       </section>
 
       <section id="etapas" className={s.etapas}>
