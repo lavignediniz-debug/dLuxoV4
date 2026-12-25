@@ -113,6 +113,22 @@ describe("Conferência das cotas", () => {
     expect(conferirPlanta({ ...planta, legendas })).toEqual({ ok: false, motivo: "LEITURA_INCOMPLETA" });
   });
 
+  it("não confunde perfil de alumínio com metalon", () => {
+    const metalon = (texto: string) => {
+      const legendas = [{ codigo: "L1", texto }, planta.legendas[1]];
+      const r = conferirPlanta({ ...planta, legendas, moveis: [{ ...gabinete, temMetalon: true }, torre] });
+      return r.ok && r.modulos[0].temMetalon;
+    };
+    expect(metalon("Portas de giro em espelho com perfis metálicos pretos")).toBe(false);
+    expect(metalon("Estante com estrutura em metalon preto")).toBe(true);
+  });
+
+  it("mede prateleira fina", () => {
+    const prateleira = { ...gabinete, unidade: "M" as const, larguraCotas: ["2,80"], alturaCotas: ["0,04"], profundidadeCotas: [] };
+    const r = conferirPlanta({ ...planta, cotasLidas: ["2,80", "0,04", "1"], legendas: [], moveis: [prateleira] });
+    expect(r).toMatchObject({ ok: true, modulos: [{ widthM: 2.8, heightM: 0.04 }] });
+  });
+
   it.each([
     ["M", ".85", 0.85],
     ["M", "2,40", 2.4],

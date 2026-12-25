@@ -3,8 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "prisma generate && next build",
+    "fotos": "node scripts/fotos.mjs",
+    "dev": "npm run fotos && next dev",
+    "build": "prisma generate && npm run fotos && next build",
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",

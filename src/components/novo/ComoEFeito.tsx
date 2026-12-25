@@ -46,7 +46,7 @@ export function ComoEFeito({ paginas }: { paginas: Array<{ slug: string; titulo:
           <Image
             src={a.base.foto}
             alt={`${a.base.titulo}. ${a.base.detalhe}`}
-            sizes={emPe ? "(min-width: 821px) 46vw, 100vw" : "(min-width: 821px) 54vw, 100vw"}
+            sizes={emPe ? "(min-width: 821px) 46vw, 80vw" : "(min-width: 821px) 54vw, 80vw"}
           />
           <Credito nome={a.base.credito} />
           {a.marcacoes.map((p, i) => (
@@ -66,7 +66,7 @@ export function ComoEFeito({ paginas }: { paginas: Array<{ slug: string; titulo:
 
         <div className={s.ficha}>
           <div className={s.aberta}>
-            <Image src={aberta.foto} alt={aberta.texto} fill sizes="(min-width: 821px) 46vw, 100vw" />
+            <Image src={aberta.foto} alt={aberta.texto} fill sizes="(min-width: 821px) 46vw, 80vw" />
             <Credito nome={CREDITO_MARCACOES} />
           </div>
           <div className={s.minis}>

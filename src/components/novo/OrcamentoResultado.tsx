@@ -80,6 +80,24 @@ function Lista({ nome, itens }: { nome: string; itens?: string[] }) {
   );
 }
 
+/** Itens do projeto que o preço não cobre, com o motivo. */
+function ForaDoPreco({ nome, explicacao, itens }: { nome: string; explicacao: string; itens: string[] }) {
+  if (!itens.length) return null;
+  return (
+    <div className="mt-8 border-t border-[#0e0e0f]/20 pt-5">
+      <h4 className="text-xl" style={titulo}>
+        {nome}
+      </h4>
+      <p className="mt-2 text-base text-[#5b5a5c]">{explicacao}</p>
+      <ul className="mt-3 space-y-1 text-base">
+        {itens.map((t, i) => (
+          <li key={i}>{t}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function OrcamentoResultado({
   sessionId,
   clientName,
@@ -269,23 +287,19 @@ export function OrcamentoResultado({
                   </li>
                 ))}
               </ul>
-              {ativo.report.scopeIdentified.excludedItems?.length ? (
-                <p className="mt-5 text-base text-[#5b5a5c]">
-                  Fora da marcenaria: {ativo.report.scopeIdentified.excludedItems.join("; ")}.
-                </p>
-              ) : null}
-              {ativo.report.scopeIdentified.withoutDimensions?.length ? (
-                <p className="mt-3 text-base">
-                  Sem largura ou altura na planta, por isso fora do preço:{" "}
-                  {ativo.report.scopeIdentified.withoutDimensions.join("; ")}.
-                </p>
-              ) : null}
-              {ativo.report.scopeIdentified.unmatchedNotes?.length ? (
-                <p className="mt-3 text-base">
-                  Está no projeto, mas não entrou no preço:{" "}
-                  {ativo.report.scopeIdentified.unmatchedNotes.join("; ")}.
-                </p>
-              ) : null}
+              <ForaDoPreco
+                nome="Móveis que faltam neste preço"
+                explicacao="São marcenaria e a dLuxo faz, mas a leitura do projeto não achou todas as medidas. Eles entram na proposta exata."
+                itens={[
+                  ...(ativo.report.scopeIdentified.withoutDimensions ?? []),
+                  ...(ativo.report.scopeIdentified.unmatchedNotes ?? []),
+                ]}
+              />
+              <ForaDoPreco
+                nome="Fora do nosso escopo"
+                explicacao="Estes itens não foram orçados porque a dLuxo não vende e eles não fazem parte da marcenaria. Não é por falta de medida."
+                itens={ativo.report.scopeIdentified.excludedItems ?? []}
+              />
             </section>
           ) : null}
 

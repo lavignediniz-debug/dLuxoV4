@@ -60,6 +60,9 @@ export interface PlantaLida {
 
 const EM_METROS: Record<Unidade, number> = { M: 1, CM: 0.01, MM: 0.001 };
 const COTAS_MINIMAS = 3;
+/** A prateleira de 15 mm é a peça mais fina que se mede. */
+const MENOR_LADO = 0.015;
+const ESCREVE_METALON = /metalon|serralheria|estrutura (met[aá]lica|(de|em) a[cç]o)/i;
 /** Parte dos móveis que pode ficar fora da conta. Acima disso o preço enganaria. */
 const MAXIMO_FORA = 0.25;
 
@@ -81,7 +84,7 @@ function medir(cotas: string[], lidas: Set<string>, unidade: Unidade, maximo: nu
   const numeros = cotas.map(numeroDaCota);
   if (numeros.length === 0 || !numeros.every((n) => n !== null && lidas.has(n))) return null;
   const soma = numeros.reduce((total, n) => total + emMetros(n as string, unidade), 0);
-  return soma >= 0.1 && soma <= maximo ? Number(soma.toFixed(3)) : null;
+  return soma >= MENOR_LADO && soma <= maximo ? Number(soma.toFixed(3)) : null;
 }
 
 /**
@@ -115,6 +118,12 @@ export function conferirPlanta(
     const depthM = medir(profundidadeCotas, lidas, unidade, 3);
     modulos.push({
       ...movel,
+      // A IA já confundiu perfil de alumínio com metalon: só vale se estiver escrito.
+      temMetalon:
+        movel.temMetalon &&
+        [movel.material, ...planta.legendas.filter((l) => legendas.includes(l.codigo)).map((l) => l.texto)].some(
+          (texto) => ESCREVE_METALON.test(texto)
+        ),
       acabamento: movel.material.trim() ? ACABAMENTOS_LIDOS[acabamento] : null,
       widthM,
       heightM,

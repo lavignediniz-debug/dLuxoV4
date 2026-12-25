@@ -20,7 +20,7 @@ export function Armario() {
           onClick={() => setAberta(i)}
           onPointerEnter={(e) => e.pointerType === "mouse" && setAberta(i)}
         >
-          <Image src={p.foto} alt="" fill priority={i === 2} sizes="(min-width: 821px) 55vw, 100vw" />
+          <Image src={p.foto} alt="" fill priority={i === 2} sizes="(min-width: 821px) 75vw, 80vw" />
           {aberta === i && <Credito nome={p.credito} noTopo />}
           <span className={s.puxador} />
           <span className={s.nome}>
